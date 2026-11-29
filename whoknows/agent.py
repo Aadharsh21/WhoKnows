@@ -843,6 +843,8 @@ class PersonalAgent:
         commit["to"] = audience
         self.net.record("commit", card=commit, to=audience)
         for other in audience:
+            if commit["diff"]:
+                self.gate.release(commit["diff"], other)  # the owner approved this change for them
             self.net.send(self.id, other, "commit", {"commit": commit})
         return commit
 
