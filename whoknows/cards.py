@@ -8,6 +8,7 @@ only ever get short answers derived from it.
 
 from __future__ import annotations
 
+import json
 import re
 import subprocess
 from dataclasses import dataclass, field
@@ -85,7 +86,15 @@ def read_codeowners(repo: Path) -> list[tuple[str, str]]:
     return rules
 
 
+SNAPSHOT = ".whoknows/commits.json"  # history saved as JSON, for places without git (a browser)
+
+
 def read_commits(repo: Path, since: datetime) -> list[dict]:
+    """Commits since a time, newest first: from the saved snapshot if there is one, else from git."""
+    snap = Path(repo) / SNAPSHOT
+    if snap.is_file():
+        cutoff = since.timestamp()
+        return [c for c in json.loads(snap.read_text(encoding="utf-8")) if c["at"] >= cutoff]
     try:
         out = subprocess.run(
             ["git", "-C", str(repo), "log", f"--since={since.isoformat()}", "--name-only",

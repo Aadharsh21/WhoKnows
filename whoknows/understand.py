@@ -35,6 +35,7 @@ PATH = re.compile(r"(?<![\w/])((?:[\w-]+/)*(?:[\w.-]+\.(?:py|md|tsx|ts|js|json|s
 RECIPE_HINTS = (
     (re.compile(r"(?i)idempotency|same key|one key"), "idempotency_key"),
     (re.compile(r"(?i)(?:drop|remove|turn off|disable|no)\s+(?:the\s+)?retr"), "drop_retry"),
+    (re.compile(r"(?i)\bdocstring"), "docstring"),
 )
 
 

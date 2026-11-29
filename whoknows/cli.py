@@ -4,6 +4,7 @@
     python3 -m whoknows.cli --choose omar_fix=theo --choose theo_help=no
     python3 -m whoknows.cli --rogue               # the rogue agent story
     python3 -m whoknows.cli --export site/traces  # write every branch for the site
+    python3 -m whoknows.cli --export-web DIR      # the engine and recorded mission for the website
 """
 
 from __future__ import annotations
@@ -91,7 +92,15 @@ def main(argv=None) -> int:
                              + ", ".join(f"{k} ({'/'.join(v)})" for k, v in MAIN_CHOICES))
     parser.add_argument("--quiet", action="store_true", help="hide agent-to-agent traffic")
     parser.add_argument("--export", metavar="DIR", help="write every branch as JSON for the site")
+    parser.add_argument("--export-web", metavar="DIR",
+                        help="write the engine package, the team and the recorded mission for the website")
     args = parser.parse_args(argv)
+    if args.export_web:
+        from . import web
+        info = web.export(args.export_web)
+        print(f"Wrote whoknows.zip ({len(info['modules'])} modules), scenario.json, opening.json "
+              f"({info['opening']} calls) and mission.json ({info['calls']} calls) to {args.export_web}")
+        return 0
     if args.export:
         index = export(args.export)
         print(f"Wrote {len(index['main'])} branches of the main story and the rogue story to {args.export}")

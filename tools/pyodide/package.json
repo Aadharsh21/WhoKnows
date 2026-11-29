@@ -1,0 +1,7 @@
+{
+  "name": "whoknows-pyodide-check",
+  "private": true,
+  "type": "module",
+  "author": "Aadharsh Arunn",
+  "description": "Checks the engine runs the same under Pyodide as under CPython."
+}
