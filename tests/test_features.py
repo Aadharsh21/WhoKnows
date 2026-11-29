@@ -49,8 +49,8 @@ class AnswerTests(TeamCase):
         omar = self.a["omar"]
 
         def reason(path, text):
-            r = self.net.send("omar", "nina", "answer", {"answers": [{"path": path, "text": text}]})
-            return r.get("reason")
+            # A reply carrying quotes, checked by Omar's gate as it would be on its way to Nina.
+            return omar.gate.check("reply", {"answers": [{"path": path, "text": text}]}, "nina")[1]
 
         self.assertEqual(reason("docs/payments-api.md", "Retries never need a key."), "quote isn't in the file")
         self.assertEqual(reason(".env", omar.ws.read(".env").splitlines()[0]), "private file")

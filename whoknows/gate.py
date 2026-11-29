@@ -204,7 +204,15 @@ class Gate:
         return None
 
     def check(self, kind: str, body: dict | None, recipient: str) -> tuple[bool, str]:
-        body = body or {}
+        body = {} if body is None else body
+        try:
+            return self._check(kind, body, recipient)
+        except (AttributeError, TypeError, KeyError):  # a body the gate can't read doesn't leave
+            return self._stop(kind, recipient, "malformed message")
+
+    def _check(self, kind: str, body: dict, recipient: str) -> tuple[bool, str]:
+        if not isinstance(body, dict):
+            return self._stop(kind, recipient, "malformed message")
         for item in body.get("shared", []) or []:
             path = item.get("path", "")
             if not self.ws.exists(path):
