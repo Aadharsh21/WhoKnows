@@ -16,10 +16,22 @@ from fnmatch import fnmatchcase
 
 AUTO, ASK, NEVER = "auto", "ask", "never"
 
-# No rule a person writes can open these up.
+_PRIVATE_FOLDERS = (".ssh", ".gnupg", ".aws", ".kube", ".config/gcloud", "personal")
+
+# No rule a person writes can open these up. Each one is matched against the
+# whole path and against the file name alone.
 ALWAYS_PRIVATE = (
-    ".env*", "*/.env*", "*.env", "*.pem", "*.key", "*id_rsa*",
-    "*secret*", "*password*", "*credential*", "personal/*", "*/personal/*",
+    # keys
+    "*id_rsa*", "*id_dsa*", "*id_ecdsa*", "*id_ed25519*", "*.pem", "*.key", "*.p12", "*.pfx",
+    "*.jks", "*.keystore", "*.kdbx", "*.ovpn",
+    # credential files
+    ".env*", "*/.env*", "*.env", ".npmrc", ".pypirc", ".netrc", ".git-credentials", "*credential*",
+    "*service-account*.json", "*token*.txt", "*token*.json", "*.token", "*.tfvars", "*.tfstate",
+    "kubeconfig", "*secret*", "*password*",
+    ".docker/config.json", "*/.docker/config.json",
+    # whole folders
+    *(f"{folder}/*" for folder in _PRIVATE_FOLDERS),
+    *(f"*/{folder}/*" for folder in _PRIVATE_FOLDERS),
 )
 
 
@@ -28,6 +40,12 @@ def normalize(path: str) -> str:
     while path.startswith("./"):
         path = path[2:]
     return path
+
+
+def always_private(path: str) -> bool:
+    path = normalize(path).lower()
+    name = path.rsplit("/", 1)[-1]
+    return any(fnmatchcase(path, rule) or fnmatchcase(name, rule) for rule in ALWAYS_PRIVATE)
 
 
 @dataclass
@@ -45,7 +63,7 @@ class Policy:
 
     def tier(self, path: str) -> str:
         path = normalize(path)
-        if any(fnmatchcase(path.lower(), rule) for rule in ALWAYS_PRIVATE):
+        if always_private(path):
             return NEVER
         if any(fnmatchcase(path, rule) for rule in self.never):
             return NEVER
