@@ -1,0 +1,2 @@
+# Dev and test only. The engine itself uses the standard library.
+hypothesis==6.170.24
