@@ -1,4 +1,2 @@
 # Dev and test only. The engine itself uses the standard library.
-# Python 3.9 keeps an older Hypothesis until CI moves to 3.11 and up (plan 10.6).
-hypothesis==6.141.1; python_version < "3.11"
-hypothesis==6.170.24; python_version >= "3.11"
+hypothesis==6.170.24
