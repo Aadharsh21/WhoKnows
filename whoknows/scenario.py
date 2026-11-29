@@ -260,7 +260,10 @@ class ScriptedDrafter:
 
 # --------------------------------------------------------------------- build
 
-def build(root) -> Path:
+def build(root, git: bool = True) -> Path:
+    """Write the team, everyone's folders and the shared repo. With git=False (in a browser, where
+    there is no git) the repo's files are written as they end up, plus .whoknows/commits.json with
+    exactly the commits git would have made."""
     root = Path(root)
     root.mkdir(parents=True, exist_ok=True)
     (root / "team.json").write_text(json.dumps({"project": PROJECT, "people": PEOPLE, "parts": PARTS}, indent=2))
@@ -271,8 +274,36 @@ def build(root) -> Path:
             path = root / "workspaces" / pid / rel
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text, encoding="utf-8")
-    _build_repo(root / "repo")
+    if git:
+        _build_repo(root / "repo")
+    else:
+        _build_snapshot(root / "repo")
     return root
+
+
+def snapshot_commits() -> list[dict]:
+    """The commits _build_repo makes, as `git log --name-only` lists them: newest first, files sorted,
+    only files whose content changed, authors by the local part of their email."""
+    state: dict[str, str] = {}
+    commits = []
+    for author, when, subject, files in COMMITS:
+        changed = sorted(rel for rel, text in files.items() if state.get(rel) != text)
+        state.update(files)
+        commits.append({"author": author, "at": int(datetime.fromisoformat(when).timestamp()),
+                        "subject": subject, "files": changed})
+    return commits[::-1]
+
+
+def _build_snapshot(repo: Path) -> None:
+    from .cards import SNAPSHOT
+    for _, _, _, files in COMMITS:
+        for rel, text in files.items():
+            path = repo / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+    snap = repo / SNAPSHOT
+    snap.parent.mkdir(parents=True, exist_ok=True)
+    snap.write_text(json.dumps(snapshot_commits(), indent=1), encoding="utf-8")
 
 
 def _build_repo(repo: Path) -> None:

@@ -26,3 +26,25 @@ jobs:
         run: |
           python -m whoknows --export /tmp/traces
           diff -r /tmp/traces site/traces
+      - name: Check the website engine export runs
+        run: python -m whoknows --export-web /tmp/web
+
+  pyodide:
+    # The website runs the engine under Pyodide. The recorded mission must come out byte for byte
+    # the same there as under CPython.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Export the engine
+        run: python -m whoknows --export-web /tmp/web
+      - name: Run the mission under Pyodide
+        working-directory: tools/pyodide
+        run: |
+          npm install --no-save pyodide@314.0.8
+          node parity.mjs /tmp/web/whoknows.zip ../../tests/golden/mission.json

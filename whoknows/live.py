@@ -68,8 +68,10 @@ class Live:
 
     # ------------------------------------------------------------ setup
 
+    GIT = True        # build the demo repo with git; the browser has none and reads a snapshot instead
+
     def reset(self) -> None:
-        root = scenario.build(Path(tempfile.mkdtemp(prefix="whoknows-")))
+        root = scenario.build(Path(tempfile.mkdtemp(prefix="whoknows-")), git=self.GIT)
         self.out = []
         self.pending: dict[str, tuple] = {}
         self.questions: dict[str, str] = {}  # each seat's last question, for "pass it on"

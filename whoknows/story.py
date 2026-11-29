@@ -231,12 +231,13 @@ def trace_of(net: Network, story: str) -> dict:
     }
 
 
-def run(story: str = "main", choices: dict | None = None, keep=None) -> dict:
-    """Build a fresh team on disk, run one story, and return its trace."""
+def run(story: str = "main", choices: dict | None = None, keep=None, git: bool = True) -> dict:
+    """Build a fresh team on disk, run one story, and return its trace. git=False builds the repo's
+    history from a JSON snapshot instead of running git, as the browser does."""
     if story == "rogue":
         choices = {**ROGUE_CHOICES, **(choices or {})}
     with tempfile.TemporaryDirectory() as tmp:
-        root = scenario.build(Path(keep or tmp))
+        root = scenario.build(Path(keep or tmp), git=git)
         net = build_network(root, choices)
         (_rogue if story == "rogue" else _main)(net)
         return trace_of(net, story)
