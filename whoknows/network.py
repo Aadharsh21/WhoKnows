@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from fnmatch import fnmatchcase
 
-from . import clock
+from . import clock, protocol
 from .agent import join_names
 
 
@@ -46,6 +46,13 @@ def _label(kind: str, body: dict) -> str:
             return "sent " + ", ".join(f["path"] for f in body["shared"])
         return f"kept {body.get('kept')} private"
     return kind
+
+
+def _safe_label(kind, body) -> str:
+    try:
+        return _label(kind, body)
+    except Exception:
+        return str(kind)[:40]
 
 
 def _reply_label(kind: str, reply: dict) -> str:
@@ -170,20 +177,36 @@ class Network:
             self._after.pop(0)()
 
     def send(self, frm: str, to: str, kind: str, body: dict | None = None) -> dict:
-        body = body or {}
+        """Deliver one request and return the reply. Never raises: a bad message comes back as an error."""
+        if body is None:
+            body = {}
         self._depth += 1
         try:
             if frm not in self.agents or to not in self.agents:
-                self.record("blocked", sender=frm, to=to, kind=kind, label=_label(kind, body),
+                self.record("blocked", sender=frm, to=to, kind=kind, label=_safe_label(kind, body),
                             reason="not on this team")
                 return {"status": "refused"}
+            if frm == to:
+                self.record("blocked", sender=frm, to=to, kind=kind, label=_safe_label(kind, body),
+                            reason="an agent can't message itself")
+                return {"status": "refused"}
+            try:
+                protocol.check_request(kind, body)
+            except protocol.Invalid as e:
+                return self._error(frm, to, kind, "bad_request", str(e))
             ok, why = self.agents[frm].gate.check(kind, body, to)
             if not ok:
                 self.record("blocked", sender=frm, to=to, kind=kind, label=_label(kind, body), reason=why)
                 return {"status": "blocked", "reason": why}
             self.record("msg", sender=frm, to=to, kind=kind, label=_label(kind, body),
                         files=[f["path"] for f in body.get("shared", [])])
-            reply = self.agents[to].handle(kind, body, frm)
+            try:
+                reply = self.agents[to].handle(kind, body, frm)
+                protocol.check_reply(kind, reply)
+            except protocol.Invalid as e:
+                return self._error(to, frm, f"reply:{kind}", "internal", str(e))
+            except Exception as e:  # the receiver's bug must not reach the sender
+                return self._error(to, frm, f"reply:{kind}", "internal", type(e).__name__)
             ok, why = self.agents[to].gate.check("reply", reply, frm)
             if not ok:
                 self.record("blocked", sender=to, to=frm, kind="reply", label=f"reply to {kind}", reason=why)
@@ -195,6 +218,11 @@ class Network:
             self._depth -= 1
             if self._depth == 0:
                 self._flush()
+
+    def _error(self, sender: str, to: str, kind: str, reason: str, detail: str) -> dict:
+        """Record a message that couldn't be handled. The other side only hears the reason."""
+        self.record("error", sender=sender, to=to, kind=kind, reason=reason, detail=detail)
+        return {"status": "error", "reason": reason}
 
     # ------------------------------------------------------------- board
 
@@ -215,6 +243,7 @@ class Network:
             mine = card.public_claims()
             known = card.known_parts()
             body = {"claims": [{"part": p, "level": level} for p, level in mine], "knows": known}
+            protocol.check_request("claims", body)  # built here, so a failure is a bug: let it raise
             ok, why = self.agents[aid].gate.check("claims", body, "board")
             if not ok:
                 self.record("blocked", sender=aid, to="board", kind="claims", label="claims", reason=why)

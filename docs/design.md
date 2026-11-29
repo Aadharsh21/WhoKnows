@@ -49,6 +49,25 @@ Agents earn autonomy the way people do. After an owner approves a small, clean c
 
 The agent itself might be fooled, for example by instructions planted in a README it read. So the safety rules live in the gate, which has no model and no judgment to fool. Tested attacks: asking for `.env` or a journal (refused without saying whether the file exists), forwarding someone else's file (agents only share their own person's files), a request to wipe a file and skip approval (held for the owner with warnings), a fooled agent sending a private file anyway (stopped at its own gate), and an agent from outside the team (turned away). Secrets never appear in any trace; the tests check every branch.
 
+## What the gate guarantees, and what it doesn't
+
+Every message is checked twice. When it arrives, its kind and every field are checked against a schema (`protocol.py`): unknown kinds and unknown fields are refused, text has a length limit, and a bad message gets a clean error instead of crashing the agent that receives it. Before it leaves, the sender's gate checks it (and the receiver's gate checks the reply).
+
+The gate guarantees:
+
+- A file marked never, or an ask-first file the owner hasn't approved for this person at its current version, doesn't leave as a file, as a quote, or as copied text in any field at any depth. Copied text is caught by fingerprints: runs of 8 words, long lines, and short files whole. Text that also appears in the owner's shareable files doesn't count, so shared boilerplate passes.
+- Keys, private key files, credential files and key folders are always private, whatever the owner's own rules say. A shareable file whose content looks like a key is treated as private too.
+- Anything that looks like a key (cloud, payment, chat, model and package tokens, JWTs, private key blocks, and random-looking values assigned to names like token or secret) is stopped in any message.
+- A quote must be an exact passage of a file the recipient may see.
+- An approved change goes out as a commit diff only to the people its commit card names.
+
+It doesn't guarantee:
+
+- Paraphrase. A message that rewords a private file in new words gets through. Today's agents are rule-based and never paraphrase a file. A model-driven planner must never be handed private content in the first place.
+- Fewer than 8 copied words from inside a long private file, unless they make up a whole long line.
+- Identity. The network trusts that a message comes from the agent it says it comes from. Signed messages are planned.
+- What a person does with a file after they're allowed to see it.
+
 ## Decisions and alternatives
 
 - **Federated, not indexed.** A shared index would answer faster but would copy everyone's files into one place. Here nothing leaves a person's folder unless their rules allow it, at the moment it's asked for.
@@ -58,7 +77,7 @@ The agent itself might be fooled, for example by instructions planted in a READM
 
 ## Evidence
 
-`python3 -m whoknows.bench` generates five teams of 30 with a plan, a git history and notes, asks a week of questions, and runs the real agents against two baselines. People notified per question: 29 in a group chat, 5.3 messaging your best guess, 1.2 with WhoKnows. Notifications reaching someone asleep per week: 678, 117, and 12, all 12 from the times WhoKnows fell back to the group chat. 97 tests run on Python 3.9 and 3.13 in CI. `python3 -m whoknows.repo` runs the same agents on any real git repo, one per contributor, built from their own commits.
+`python3 -m whoknows.bench` generates five teams of 30 with a plan, a git history and notes, asks a week of questions, and runs the real agents against two baselines. People notified per question: 29 in a group chat, 5.3 messaging your best guess, 1.2 with WhoKnows. Notifications reaching someone asleep per week: 678, 117, and 12, all 12 from the times WhoKnows fell back to the group chat. 134 tests run on Python 3.11, 3.13 and 3.14 in CI. `python3 -m whoknows.repo` runs the same agents on any real git repo, one per contributor, built from their own commits.
 
 ## Limits
 
