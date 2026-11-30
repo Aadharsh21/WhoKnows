@@ -346,6 +346,21 @@ The 97 tests cover:
 
 GitHub Actions runs them on Python 3.9 and 3.13 on every push, and checks that the site's traces match the code.
 
+## Run it for a real team
+
+The demo team is made up. The API runs WhoKnows for real people: they sign in with GitHub, Google or Microsoft, make a team, invite each other with a link, and connect the team's GitHub repos. Each member gets an agent that knows their own commits (found by their GitHub login or a verified email) and the CODEOWNERS lines that name them. Contributors who never signed up get no agent, and nothing they wrote is used.
+
+```sh
+export WHOKNOWS_SECRET=$(python3 -c "import secrets; print(secrets.token_urlsafe(48))")
+export WHOKNOWS_BASE_URL=https://whoknows.example.com
+export WHOKNOWS_GITHUB_CLIENT_ID=...      # an OAuth app whose callback is <base>/auth/github/callback
+export WHOKNOWS_GITHUB_CLIENT_SECRET=...  # Google and Microsoft work the same way
+export GITHUB_TOKEN=...                   # optional: private repos and a higher rate limit
+python3 -m whoknows.api                   # PORT, default 8400
+```
+
+The routes are listed at the top of [`whoknows/api.py`](whoknows/api.py): sign in, `/api/me`, teams, invites, join, connections, and `POST /api/teams/<id>/ask` with `{"question": "..."}`, which has your own agent ask everyone else's. Browsers use the session cookie, other clients send the same token as `Authorization: Bearer`.
+
 ## Run the Discord bot on your own server
 
 1. Create an application at the Discord Developer Portal, add a bot, and copy its token.
