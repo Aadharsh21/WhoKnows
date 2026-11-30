@@ -18,7 +18,7 @@ import Lyrics from "./Lyrics";
 import BreakIt from "./BreakIt";
 import Footer from "./Footer";
 import MiniPlayer from "./MiniPlayer";
-import RingCursor from "./RingCursor";
+import CursorHint from "./CursorHint";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -64,19 +64,26 @@ export default function Site({ recording, scenario, bench }: { recording: Record
   const arms = bench.main.arms;
   const fact = { chat: fmt(arms.group_chat.night_pings), whoknows: fmt(arms.whoknows.night_pings) };
 
-  // Start Python quietly once the page is idle, so the live engine is ready before anyone leaves the script.
+  // Start Python when the visitor gets near something that may need it (the mission or Break it), not on every
+  // page load: downloading and compiling the engine (about 10 MB) slowed the first seconds on laptops. The scripted
+  // path never needs it; by the time someone goes off script, it is usually warm.
   useEffect(() => {
     const e = getEngine();
-    const sub = (s: EngineState) => setEngineState(s);
+    const sub = (st: EngineState) => setEngineState(st);
     e.listeners.add(sub);
-    const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-    if (conn?.saveData) return () => void e.listeners.delete(sub);
-    const ric = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
-    const go = () => e.warm().catch(() => undefined);
-    const id = ric ? ric(go, { timeout: 5000 }) : window.setTimeout(go, 2500);
+    const targets = ["mission", "break"].map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[];
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((en) => en.isIntersecting)) return;
+        io.disconnect();
+        e.warm().catch(() => undefined);
+      },
+      { rootMargin: "0px 0px -35% 0px" },
+    );
+    targets.forEach((t) => io.observe(t));
     return () => {
+      io.disconnect();
       e.listeners.delete(sub);
-      if (!ric) window.clearTimeout(id);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -271,7 +278,7 @@ export default function Site({ recording, scenario, bench }: { recording: Record
       </main>
       <Footer />
       <MiniPlayer started={started} time={night.time} line={caption ?? lastLine(night)} />
-      <RingCursor />
+      <CursorHint />
       <div className="grain" aria-hidden="true" />
     </>
   );

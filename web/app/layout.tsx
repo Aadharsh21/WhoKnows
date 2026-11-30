@@ -8,7 +8,15 @@ const geistMono = localFont({
   variable: "--font-geist-mono",
   weight: "300 600",
   display: "swap",
-  // the headline's face: preloaded, so the first screen paints in it
+  preload: false,
+});
+// The display face for headlines (Aadharsh's pick, 2026-11-29): Bebas Neue, OFL, Latin, self-hosted.
+// Preloaded, so the first screen paints in it.
+const bebas = localFont({
+  src: "./fonts/BebasNeue-Regular.woff2",
+  variable: "--font-bebas",
+  weight: "400",
+  display: "swap",
   preload: true,
 });
 const serif = localFont({
@@ -55,7 +63,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
-            className={`${geist.variable} ${geistMono.variable} ${serif.variable} ${departure.variable}`}
+            className={`${geist.variable} ${geistMono.variable} ${bebas.variable} ${serif.variable} ${departure.variable}`}
       suppressHydrationWarning
     >
       <head>

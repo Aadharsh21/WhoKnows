@@ -71,6 +71,7 @@ class Renderer {
   private mouse = { x: -9999, y: -9999 };
   private scale = 0.75;
   private shown = false;
+  private frame = 0;
 
   static create(): Renderer | null {
     if (typeof window === "undefined") return null;
@@ -161,8 +162,10 @@ class Renderer {
   private size() {
     const vw = innerWidth;
     const vh = innerHeight;
-    this.scale = vw < 768 ? 0.6 : 0.75;
-    const k = Math.min(devicePixelRatio || 1, 1.5) * this.scale;
+    // The field is soft, so it is drawn at about half a CSS pixel whatever the screen's density, then scaled up:
+    // on an integrated GPU that is the difference between a smooth page and a slow one.
+    this.scale = vw < 768 ? 0.4 : 0.5;
+    const k = this.scale;
     const w = Math.max(1, Math.round(vw * k));
     const h = Math.max(1, Math.round(vh * k));
     if (this.canvas.width !== w || this.canvas.height !== h) {
@@ -176,6 +179,10 @@ class Renderer {
     if (document.hidden) return;
     // Reduced motion: the field is drawn once and holds still, redrawn only when the page moves under it.
     if (this.reduce && !this.needs && this.lastY === scrollY) return;
+    // Still page, nothing changing: the bands drift slowly, so every other frame is plenty. Scrolling, a mood
+    // change (the seams, the sunrise) or a resize draws every frame.
+    this.frame++;
+    if (!this.needs && this.lastY === scrollY && this.frame % 2) return;
     this.lastY = scrollY;
     this.needs = false;
     const gl = this.gl;

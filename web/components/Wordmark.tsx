@@ -133,7 +133,13 @@ const Wordmark = forwardRef<WordmarkHandle, Props>(function Wordmark({ className
       ctx.globalAlpha = 1;
     };
 
-    const tick = () => draw(performance.now() / 1000);
+    // At rest the wave is slow, so it draws every other frame; scattering draws every frame.
+    let n = 0;
+    const tick = () => {
+      n++;
+      if (state.current.scatter + pressed < 0.003 && n % 2) return;
+      draw(performance.now() / 1000);
+    };
     const io = new IntersectionObserver(([e]) => {
       visible = e.isIntersecting;
     });

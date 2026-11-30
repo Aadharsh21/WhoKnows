@@ -59,10 +59,10 @@
   top: 112px;
 }
 .title {
-  font-family: var(--font-mono);
-  font-size: clamp(2rem, 4.2vw, 3.75rem);
-  line-height: 0.98;
-  letter-spacing: -0.045em;
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 6.2vw, 5.75rem);
+  line-height: 0.9;
+  letter-spacing: 0.005em;
   text-transform: uppercase;
   font-weight: 400;
 }
