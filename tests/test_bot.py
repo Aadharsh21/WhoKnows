@@ -179,6 +179,44 @@ class BotTests(unittest.TestCase):
         self.bot.guilds = [self.north]
         self.assertIn("You're Nina", self.dm(12, "seat nina"))
 
+    def test_a_long_message_is_turned_away_before_the_engine(self):
+        self.bot.guilds = [self.north]
+        self.dm(13, "seat nina")
+        before = len(self.channel(self.north, "backchannel").sent)
+        reply = self.dm(13, "who knows the payments code? " * 40)
+        self.assertIn("reads up to", reply)
+        self.assertEqual(len(self.channel(self.north, "backchannel").sent), before)
+
+    def test_someone_typing_too_fast_is_asked_to_slow_down(self):
+        self.bot.guilds = [self.north]
+        now = [0.0]
+        self.bot.limit = self.botmod.RateLimit(burst=3, every=10.0, clock=lambda: now[0])
+        for _ in range(3):
+            self.assertNotIn("Slow down", self.dm(14, "status"))
+        self.assertIn("Slow down", self.dm(14, "status"))
+        self.assertIn("Slow down", self.dm(14, "status"))  # still waiting
+        now[0] += 10.0
+        self.assertNotIn("Slow down", self.dm(14, "status"))
+        self.assertNotIn("Slow down", self.dm(15, "status"))  # one person's limit isn't another's
+
+
+class RateLimitTests(unittest.TestCase):
+    def test_refills_over_time_up_to_the_burst(self):
+        saved = sys.modules.get("discord")
+        sys.modules["discord"] = fake_discord()
+        self.addCleanup(lambda: sys.modules.__setitem__("discord", saved) if saved else sys.modules.pop("discord", None))
+        sys.modules.pop("whoknows.bot", None)
+        bot = importlib.import_module("whoknows.bot")
+        now = [0.0]
+        limit = bot.RateLimit(burst=2, every=5.0, clock=lambda: now[0])
+        self.assertTrue(limit.allow("a") and limit.allow("a"))
+        self.assertFalse(limit.allow("a"))
+        self.assertEqual(limit.wait("a"), 5)
+        now[0] = 1000.0
+        self.assertTrue(limit.allow("a") and limit.allow("a"))
+        self.assertFalse(limit.allow("a"))
+        sys.modules.pop("whoknows.bot", None)
+
 
 if __name__ == "__main__":
     unittest.main()

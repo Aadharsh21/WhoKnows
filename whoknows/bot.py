@@ -27,6 +27,7 @@ from __future__ import annotations
 import asyncio
 import os
 import sys
+import time
 
 import discord
 
@@ -36,6 +37,33 @@ from .teams import Teams
 
 CHANNELS = ("backchannel", "team-board", "teammates")
 LAMP = 0xFFC46B
+MAX_MESSAGE = 600     # characters of one DM the agent reads; the website's demo uses the same cap
+MODEL_TIMEOUT = 45.0  # seconds before a model call gives up and the rules answer instead
+MODEL_RETRIES = 2
+
+
+class RateLimit:
+    """A small token bucket per person: a burst of `burst` messages, then one every `every` seconds.
+    The bot is public, so one person typing fast (or a script) can't hog a team or the model budget."""
+
+    def __init__(self, burst: int = 5, every: float = 6.0, clock=time.monotonic):
+        self.burst, self.every, self.clock = burst, every, clock
+        self.buckets: dict[object, tuple[float, float]] = {}  # who -> (tokens, when counted)
+
+    def allow(self, who) -> bool:
+        now = self.clock()
+        tokens, then = self.buckets.get(who, (float(self.burst), now))
+        tokens = min(float(self.burst), tokens + (now - then) / self.every)
+        if tokens < 1.0:
+            self.buckets[who] = (tokens, now)
+            return False
+        self.buckets[who] = (tokens - 1.0, now)
+        return True
+
+    def wait(self, who) -> int:
+        """Whole seconds until this person can send again."""
+        tokens, _ = self.buckets.get(who, (float(self.burst), 0.0))
+        return max(1, int((1.0 - tokens) * self.every + 0.999))
 
 
 def _clip(text: str, limit: int = 1900) -> str:
@@ -73,6 +101,7 @@ class WhoKnowsBot(discord.Client):
         self.guild_id = guild_id
         self.channels: dict[str, dict[str, discord.TextChannel]] = {}  # team -> channel name -> channel
         self.locks: dict[str, asyncio.Lock] = {}  # one per team, so teams don't wait on each other
+        self.limit = RateLimit()
 
     TICK = 30  # seconds between bringing real-time teams up to the minute
 
@@ -143,7 +172,15 @@ class WhoKnowsBot(discord.Client):
     async def on_message(self, message: discord.Message):
         if message.author.bot or message.guild is not None:
             return
+        if not self.limit.allow(message.author.id):
+            await message.channel.send(f"Slow down a little: your agent can take another message in "
+                                       f"{self.limit.wait(message.author.id)} seconds.")
+            return
         text = message.content.strip()
+        if len(text) > MAX_MESSAGE:
+            await message.channel.send(f"That's a long one. Your agent reads up to {MAX_MESSAGE} characters, "
+                                       "so try saying it in a sentence or two.")
+            return
         if text.lower().startswith("team "):
             await message.channel.send(self._pick_team(message.author.id, text[5:].strip()))
             return
@@ -152,7 +189,7 @@ class WhoKnowsBot(discord.Client):
             names = ", ".join(g.name for g in self._servers())
             await message.channel.send(f"Which team are you playing with? Say: team <server name>. Servers: {names}")
             return
-        reply = await self.call(team, "handle", message.author.id, message.content)
+        reply = await self.call(team, "handle", message.author.id, text)
         if reply:
             await message.channel.send(_clip(reply))
 
@@ -225,7 +262,8 @@ def main() -> int:
     if os.environ.get("ANTHROPIC_API_KEY"):
         try:
             import anthropic
-            ai = anthropic.Anthropic()
+            # A slow or failing model never stalls a team: calls time out, and the rules answer instead.
+            ai = anthropic.Anthropic(timeout=MODEL_TIMEOUT, max_retries=MODEL_RETRIES)
         except ImportError:
             print("ANTHROPIC_API_KEY is set but the anthropic package isn't installed; using rules only.",
                   file=sys.stderr)
