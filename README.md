@@ -361,6 +361,8 @@ python3 -m whoknows.api                   # PORT, default 8400
 
 The routes are listed at the top of [`whoknows/api.py`](whoknows/api.py): sign in, `/api/me`, teams, invites, join, connections, and `POST /api/teams/<id>/ask` with `{"question": "..."}`, which has your own agent ask everyone else's. Browsers use the session cookie, other clients send the same token as `Authorization: Bearer`.
 
+To put it online, [docs/hosting.md](docs/hosting.md) walks through Railway step by step, using `Dockerfile.api`.
+
 ## Run the Discord bot on your own server
 
 1. Create an application at the Discord Developer Portal, add a bot, and copy its token.

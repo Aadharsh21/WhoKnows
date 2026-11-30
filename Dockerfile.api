@@ -1,0 +1,21 @@
+# WhoKnows API — the server real teams sign in to (see docs/hosting.md)
+# Needs a persistent volume mounted at /data for the accounts database.
+FROM python:3.13-slim-bookworm
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    WHOKNOWS_HOST=0.0.0.0 \
+    WHOKNOWS_ACCOUNTS_DB=/data/accounts.db
+WORKDIR /app
+
+# The engine is standard library only, so there's nothing to pip install.
+# ca-certificates: the API reads connected repos from GitHub over HTTPS.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY whoknows/ ./whoknows/
+
+# The host sets PORT; 8400 when it doesn't.
+EXPOSE 8400
+CMD ["python", "-m", "whoknows.api"]
