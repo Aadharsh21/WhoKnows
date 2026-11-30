@@ -245,7 +245,7 @@ export default function Lyrics({ recording, scenario, mine: own }: { recording: 
           <ol ref={list} className={s.list}>
             {lines.map((l, i) => (
               <li key={l.id} className={s.line} data-voice={l.voice} data-reached={l.reached || undefined} aria-current={i === active ? "true" : undefined}>
-                <button type="button" onClick={() => seek(i)} className={s.lineBtn}>
+                <button type="button" onClick={() => seek(i)} className={s.lineBtn} data-cursor="Seek">
                   <span className={s.meta}>
                     {l.voice === "person" ? l.who : l.voice === "decision" ? `${l.who} decides` : `To ${l.who}`}, {l.time}
                     {l.reached && <b className={s.reachedTag}>reached a person</b>}

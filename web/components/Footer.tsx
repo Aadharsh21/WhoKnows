@@ -1,5 +1,6 @@
 import { REPO, DISCORD, VIDEO } from "./Header";
 import FooterMark from "./FooterMark";
+import ScrollMarquee from "./ScrollMarquee";
 import s from "./Footer.module.css";
 
 const WORDS = [
@@ -42,22 +43,19 @@ export default function Footer() {
         </nav>
       </div>
 
-      <div className={s.marquee}>
-        <div className={s.track}>
-          {[0, 1].map((k) => (
-            <span key={k} aria-hidden={k === 1 || undefined}>
-              {WORDS.map((w) => (
-                <a key={w.label} href={w.href} target="_blank" rel="noreferrer" tabIndex={k === 1 ? -1 : undefined}>
-                  {w.label}
-                </a>
-              ))}
-            </span>
-          ))}
-        </div>
-      </div>
+      <ScrollMarquee className={s.marquee} trackClassName={s.track}>
+        {WORDS.map((w) => (
+          <a key={w.label} href={w.href} target="_blank" rel="noreferrer">
+            {w.label}
+          </a>
+        ))}
+      </ScrollMarquee>
 
       <FooterMark className={s.mark} />
       <div className={s.bottom}>
+        <span className={s.demo}>
+          <span className={s.demoClock}>9:00 AM</span> The demo is on.
+        </span>
         <span>By Aadharsh Arunn and Swayam Vinod Sugandhi</span>
         <span>Type: Geist, Geist Mono, Instrument Serif, Departure Mono</span>
       </div>

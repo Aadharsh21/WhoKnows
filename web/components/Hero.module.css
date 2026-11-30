@@ -26,7 +26,11 @@
 }
 .tickerTrack {
   display: inline-flex;
-  animation: tick 60s linear infinite;
+  animation: tick 40s linear infinite;
+}
+.ticker:hover .tickerTrack,
+.ticker[data-off] .tickerTrack {
+  animation-play-state: paused;
 }
 .tick {
   padding-right: 3.2em;

@@ -18,6 +18,7 @@ import Lyrics from "./Lyrics";
 import BreakIt from "./BreakIt";
 import Footer from "./Footer";
 import MiniPlayer from "./MiniPlayer";
+import RingCursor from "./RingCursor";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -270,6 +271,7 @@ export default function Site({ recording, scenario, bench }: { recording: Record
       </main>
       <Footer />
       <MiniPlayer started={started} time={night.time} line={caption ?? lastLine(night)} />
+      <RingCursor />
       <div className="grain" aria-hidden="true" />
     </>
   );

@@ -120,9 +120,15 @@ export default function Hero({ fact, onStart }: { fact: { chat: string; whoknows
           });
         }
 
+        // The ticker pauses off screen (and on hover, in CSS).
+        const tickerEl = root.current?.querySelector<HTMLElement>("[data-ticker]");
+        const tio = new IntersectionObserver(([e]) => tickerEl && (e.isIntersecting ? delete tickerEl.dataset.off : (tickerEl.dataset.off = "")));
+        if (tickerEl) tio.observe(tickerEl);
+
         // The ticker fades out over the first 20% of the scroll away from the hero.
         gsap.to("[data-ticker]", { opacity: 0, ease: "none", scrollTrigger: { trigger: root.current, start: "top top", end: "20% top", scrub: true } });
         return () => {
+          tio.disconnect();
           window.removeEventListener("wk:lift", lift);
           tl.kill();
           one.revert();
@@ -204,7 +210,7 @@ export default function Hero({ fact, onStart }: { fact: { chat: string; whoknows
         <p className={s.sub} data-hero-sub="">
           Your teammates&apos; agents answer for them while they sleep.
         </p>
-        <a ref={arrow} href="#mission" className={s.arrow} onClick={start}>
+        <a ref={arrow} href="#mission" className={s.arrow} data-cursor="Start" onClick={start}>
           <svg viewBox="0 0 100 100" aria-hidden="true">
             <path data-arrow-path="" d="M14 86 L86 14 M34 14 H86 V66" />
           </svg>

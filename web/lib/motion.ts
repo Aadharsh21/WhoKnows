@@ -17,6 +17,9 @@ export const setLenis = (l: Lenis | null) => {
   lenis = l;
 };
 
+/** The smooth scroll's current velocity (px per frame), 0 without Lenis. Marquees tied to scroll read it. */
+export const scrollVelocity = () => lenis?.velocity ?? 0;
+
 export function reduced(): boolean {
   return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }

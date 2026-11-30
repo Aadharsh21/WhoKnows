@@ -54,7 +54,7 @@
 }
 .track {
   display: inline-flex;
-  animation: roll 38s linear infinite;
+  will-change: transform;
 }
 .track a {
   padding-right: 0.6em;
@@ -65,12 +65,11 @@
   text-decoration: none;
   transition: color 200ms ease;
 }
-.marquee:hover .track {
-  animation-play-state: paused;
-}
+
 @media (hover: hover) and (pointer: fine) {
+  /* not pop: pop means a person's attention, never a hover */
   .track a:hover {
-    color: var(--pop);
+    color: var(--night-dim);
   }
 }
 @keyframes roll {
@@ -110,4 +109,15 @@
   .track {
     animation: none;
   }
+}
+
+.demo {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.demoClock {
+  font-family: var(--font-clock);
+  font-size: 1.25rem;
+  color: var(--night-ink);
 }

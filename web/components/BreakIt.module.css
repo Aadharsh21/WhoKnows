@@ -111,14 +111,18 @@
   border-top: 1px solid var(--line-strong);
   background: transparent;
   text-align: left;
-  transition: opacity 160ms ease;
+  transition: opacity 160ms ease, scale 150ms var(--ease-out);
 }
-.card:active:not(:disabled) .cardTitle {
-  transform: translateX(3px) scale(0.99);
+.cardTitle {
+  transition: translate var(--t-ui) var(--ease-out);
+}
+.card:active:not(:disabled) {
+  scale: 0.97;
+  transition-duration: var(--t-press);
 }
 @media (hover: hover) and (pointer: fine) {
   .card:hover:not(:disabled) .cardTitle {
-    transform: translateX(6px);
+    translate: 6px 0;
   }
 }
 .card:disabled {

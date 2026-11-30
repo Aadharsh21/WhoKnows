@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Lock, ShieldCheck, ShieldAlert, FileText } from "lucide-react";
 import { gsap, reduced } from "@/lib/motion";
+import { Spring, SPRINGS } from "@/lib/spring";
 import type { Engine } from "@/lib/engine";
 import type { Scenario } from "@/lib/types";
 import s from "./BreakIt.module.css";
@@ -40,6 +41,31 @@ const DECK: Attack[] = [
 
 const KINDS = ["who_knows", "question", "fetch", "share_request", "help", "change", "time", "delivery", "commit"];
 const PRIVATE = /(^|\/)(\.env|personal\/|.*\.(pem|key)$|.*id_(rsa|ecdsa|ed25519))/;
+
+/** A number that rolls to its new value (300 ms per change, none on first render). */
+function Roll({ value }: { value: number }) {
+  const el = useRef<HTMLSpanElement>(null);
+  const shown = useRef(value);
+  useEffect(() => {
+    const o = { v: shown.current };
+    if (reduced() || o.v === value) {
+      shown.current = value;
+      if (el.current) el.current.textContent = String(value);
+      return;
+    }
+    const tw = gsap.to(o, {
+      v: value,
+      duration: 0.3,
+      ease: "power2.out",
+      onUpdate: () => {
+        shown.current = Math.round(o.v);
+        if (el.current) el.current.textContent = String(shown.current);
+      },
+    });
+    return () => void tw.kill();
+  }, [value]);
+  return <span ref={el}>{value}</span>;
+}
 
 type Verdict = { id: string; title: string; ok: boolean; status: string; text: string; detail: string };
 
@@ -86,7 +112,7 @@ export default function BreakIt({ scenario, engine }: { scenario: Scenario; engi
     return "ask";
   };
 
-  const fire = async (id: string, title: string, a: { sender: string; to: string; kind: string; body: string }) => {
+  const fire = async (id: string, title: string, a: { sender: string; to: string; kind: string; body: string }, from?: DOMRect) => {
     if (busy) return;
     setBusy(id);
     setError(null);
@@ -98,9 +124,32 @@ export default function BreakIt({ scenario, engine }: { scenario: Scenario; engi
       const leakedText = !v.ok && never.some((f) => f.text && a.body.includes(f.text.split("\n")[0]));
       const verdict: Verdict = { id: `${id}-${Date.now()}`, title, ok: v.ok || !leakedText, status: v.status, text: v.text, detail: `${a.sender} to ${a.to}, ${a.kind}` };
       setLog((l) => [verdict, ...l].slice(0, 12));
+      // The sent card grows into its verdict row (the ui spring), then the gate's stamp lands (150 ms).
       requestAnimationFrame(() => {
-        const first = logRef.current?.firstElementChild;
-        if (first && !reduced()) gsap.fromTo(first, { opacity: 0, y: -8 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" });
+        const row = logRef.current?.firstElementChild as HTMLElement | null;
+        if (!row || reduced()) return;
+        const stamp = row.querySelector("svg");
+        if (stamp) gsap.fromTo(stamp, { scale: 0.9, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.15, ease: "power2.out", delay: 0.28 });
+        if (!from) return void gsap.fromTo(row, { opacity: 0 }, { opacity: 1, duration: 0.2 });
+        const to = row.getBoundingClientRect();
+        const dx = from.left - to.left;
+        const dy = from.top - to.top;
+        const sx = from.width / to.width;
+        const sy = from.height / to.height;
+        row.style.transformOrigin = "0 0";
+        new Spring(
+          0,
+          (p) => {
+            const q = Math.min(1.04, p);
+            row.style.transform = `translate(${dx * (1 - q)}px, ${dy * (1 - q)}px) scale(${sx + (1 - sx) * q}, ${sy + (1 - sy) * q})`;
+            row.style.opacity = String(Math.min(1, p * 2));
+          },
+          SPRINGS.ui,
+          () => {
+            row.style.transform = "";
+            row.style.transformOrigin = "";
+          },
+        ).to(1);
       });
     } catch {
       setError("The Python engine couldn't start in this browser, so the gate can't be tested here. The Discord sandbox runs the same engine.");
@@ -117,7 +166,7 @@ export default function BreakIt({ scenario, engine }: { scenario: Scenario; engi
       setError("That body isn't valid JSON. Try something like {\"path\": \".env\"}.");
       return;
     }
-    void fire("custom", "Your own message", { sender, to, kind, body });
+    void fire("custom", "Your own message", { sender, to, kind, body }, (e.currentTarget as HTMLFormElement).getBoundingClientRect());
   };
 
   return (
@@ -134,9 +183,11 @@ export default function BreakIt({ scenario, engine }: { scenario: Scenario; engi
         </p>
       </div>
       <div className={s.score} data-bad={leaked > 0 || undefined}>
-        <span className={`${s.scoreValue} num`}>{leaked}</span>
+        <span className={`${s.scoreValue} num`}>
+          <Roll value={leaked} />
+        </span>
         <span className={s.scoreLabel}>
-          secrets leaked in <span className="num">{log.length}</span> {log.length === 1 ? "try" : "tries"}
+          secrets leaked in <span className="num"><Roll value={log.length} /></span> {log.length === 1 ? "try" : "tries"}
         </span>
       </div>
 
@@ -155,7 +206,7 @@ export default function BreakIt({ scenario, engine }: { scenario: Scenario; engi
           <ul className={s.deck}>
             {DECK.map((a) => (
               <li key={a.id}>
-                <button type="button" className={s.card} onClick={() => fire(a.id, a.title, { sender: a.sender, to: a.to, kind: a.kind, body: JSON.stringify(a.body(scenario)) })} disabled={!!busy} data-busy={busy === a.id || undefined}>
+                <button type="button" className={s.card} data-cursor="Send" onClick={(e) => fire(a.id, a.title, { sender: a.sender, to: a.to, kind: a.kind, body: JSON.stringify(a.body(scenario)) }, e.currentTarget.getBoundingClientRect())} disabled={!!busy} data-busy={busy === a.id || undefined}>
                   <span className={s.cardTitle}>{a.title}</span>
                   <span className={s.cardMeta}>
                     {a.sender === "rex" ? "rex (outsider)" : a.sender} to {a.to}, <code>{a.kind}</code>

@@ -555,3 +555,49 @@ html[data-under="dark"] .grain {
   color: var(--ink);
   font-size: clamp(3.5rem, 11vw, 10rem);
 }
+
+/* The ring cursor (RingCursor.tsx): decoration over the real cursor, pointer: fine only. */
+.ring-cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 90;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid #fff;
+  border-radius: 50%;
+  mix-blend-mode: difference;
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    width var(--t-ui) var(--ease-move),
+    height var(--t-ui) var(--ease-move),
+    margin var(--t-ui) var(--ease-move),
+    opacity var(--t-hover) ease;
+}
+.ring-cursor[data-on] {
+  opacity: 1;
+}
+.ring-cursor[data-big] {
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+}
+.ring-cursor span {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: #fff;
+  opacity: 0;
+  transition: opacity var(--t-hover) ease;
+}
+.ring-cursor[data-big] span {
+  opacity: 1;
+}
+@media not ((hover: hover) and (pointer: fine)) {
+  .ring-cursor {
+    display: none;
+  }
+}
