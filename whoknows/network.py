@@ -12,6 +12,7 @@ from fnmatch import fnmatchcase
 
 from . import clock, protocol
 from .agent import join_names
+from .cards import parts_in
 
 
 def _label(kind: str, body: dict) -> str:
@@ -124,6 +125,24 @@ class Network:
 
     def others(self, pid: str) -> list[str]:
         return [a for a in self.order if a != pid]
+
+    ROUTE_ABOVE = 12  # on a team this size or smaller, asking everyone is quick and can't miss anyone
+
+    def likely(self, asker: str, question: str) -> list[str]:
+        """Who to ask first about a question: on a big team, the people tied to the parts it mentions, from
+        their agents' cards and the team board. Everyone else is asked only if none of them knows."""
+        others = self.others(asker)
+        parts = set(parts_in(question, self.parts))
+        if len(others) <= self.ROUTE_ABOVE or not parts:
+            return others
+        tied = set()
+        for pid in parts:
+            entry = self.board.get(pid, {})
+            tied.update(entry.get("owners", ()), entry.get("knowers", ()), entry.get("backup", ()))
+        for aid in self.here():
+            if any(c.part in parts for c in self.agents[aid].card.claims):
+                tied.add(aid)
+        return [a for a in others if a in tied] or others
 
     def here(self) -> list[str]:
         """The agents this process runs, in team order. Anything that reads an agent's own state uses these."""

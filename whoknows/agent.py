@@ -485,8 +485,13 @@ class PersonalAgent:
     # --------------------------------------------- things my person asks for
 
     def find_who_knows(self, question: str) -> list:
-        answers = {other: self.net.send(self.id, other, "who_knows", {"question": question})
-                   for other in self.net.others(self.id)}
+        everyone = self.net.others(self.id)
+        first = self.net.likely(self.id, question)
+        answers = {other: self.net.send(self.id, other, "who_knows", {"question": question}) for other in first}
+        if not any(r.get("answer") in RANK for r in answers.values()):
+            # Nobody tied to it knows, so ask everyone else before giving up.
+            answers.update({other: self.net.send(self.id, other, "who_knows", {"question": question})
+                            for other in everyone if other not in answers})
         hits = sorted(((o, r) for o, r in answers.items() if r.get("answer") in RANK),
                       key=lambda item: -RANK[item[1]["answer"]])
         self.last_hits = [o for o, _ in hits]
@@ -496,7 +501,9 @@ class PersonalAgent:
             return []
         lines = [f"{self.name(o)} {r['why']} ({r.get('status', 'awake')})." for o, r in hits]
         rest = len(answers) - len(hits)
-        self.tell(" ".join(lines) + (f" The other {rest} said no." if rest else ""))
+        skipped = len(everyone) - len(answers)
+        self.tell(" ".join(lines) + (f" The other {rest} said no." if rest else "")
+                  + (f" I didn't bother the other {skipped}: nothing ties them to this." if skipped else ""))
         return hits
 
     def ask_question(self, question: str, people=None) -> list:
