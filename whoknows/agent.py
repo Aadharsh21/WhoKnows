@@ -252,18 +252,16 @@ class PersonalAgent:
         want = search.terms(question)
         need = 1 if len(want) <= 2 else 2
         topics = set(parts_in(question, self.parts))
-        answers, mentions = [], []
+        quotable, mentions = {}, []
         for path in self.ws.files():
             tier = self.policy.tier(path)
             if tier == NEVER:
                 continue
             if tier == AUTO or self.gate.allowed(path, sender):
-                passage, score = search.best_passage(self.ws.read(path), want)
-                if passage and score >= need:
-                    answers.append({"path": path, "text": passage, "score": score})
+                quotable[path] = self.ws.read(path)
             elif part_for_path(path, self.parts) in topics:
                 mentions.append({"path": path, "needs": f"{self.first}'s OK"})
-        answers = sorted(answers, key=lambda a: -a["score"])[:2]
+        answers = search.answers(question, quotable, need)[:2]
         for a in answers:
             self.holders.setdefault(a["path"], set()).add(sender)
             self._receipt(f"answered {self.name(sender)}'s question from your {a['path']}", files=[a["path"]])
