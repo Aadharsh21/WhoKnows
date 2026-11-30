@@ -49,7 +49,7 @@ export default function Footer() {
         </nav>
       </div>
 
-      <ScrollMarquee className={s.marquee} trackClassName={s.track}>
+      <ScrollMarquee className={s.marquee} trackClassName={s.track} pullable>
         {WORDS.map((w) => (
           <a key={w.label} href={w.href} {...(w.out ? { target: "_blank", rel: "noreferrer" } : {})}>
             {w.label}

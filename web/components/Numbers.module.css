@@ -193,3 +193,14 @@
     height: 16px;
   }
 }
+
+/* Seam C holds this frame still while Break it rises 30vh over it. The frame's last 30vh is left as empty paper,
+   so the sheet slides over that, never over the honest line or the method, which have scrolled clear by then. */
+.inner {
+  padding-bottom: calc(120px + 30vh);
+}
+@media (max-width: 760px) {
+  .inner {
+    padding-bottom: calc(80px + 30vh);
+  }
+}
