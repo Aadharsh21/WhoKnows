@@ -4,7 +4,7 @@ import { useRef } from "react";
 import { useGSAP } from "@gsap/react";
 import { gsap, ScrollTrigger, SplitText, reduced, scrollToEl } from "@/lib/motion";
 import { move, reveal, T } from "@/lib/ease";
-import Iridescent from "./Iridescent";
+import FieldWindow from "./FieldWindow";
 import { REPO } from "./Header";
 import s from "./Hero.module.css";
 
@@ -93,7 +93,7 @@ export default function Hero({ fact, onStart }: { fact: { chat: string; whoknows
   return (
     <section id="top" ref={root} className={s.hero} aria-labelledby="hero-title">
       <div className={s.field} data-field="" data-depth="0.05" data-lean="1">
-        <Iridescent />
+        <FieldWindow mood="hero" />
       </div>
 
       <div className={s.ticker} data-ticker="" aria-hidden="true">

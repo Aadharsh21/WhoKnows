@@ -9,7 +9,8 @@ import type { EngineState } from "@/lib/engine";
 import type { Scenario } from "@/lib/types";
 import Phone from "./Phone";
 import Network from "./Network";
-import Iridescent from "./Iridescent";
+import FieldWindow from "./FieldWindow";
+import type { FieldHandle } from "@/lib/field";
 import { useGSAP } from "@gsap/react";
 import s from "./Mission.module.css";
 
@@ -152,6 +153,21 @@ export default function Mission({
     { scope: root },
   );
 
+  // The night is the field at day 0; morning brings it to day 1. (Stage 5 turns this into the sunrise circle.)
+  const field = useRef<FieldHandle | null>(null);
+  useEffect(() => {
+    const h = field.current;
+    if (!h) return;
+    const target = morning ? 1 : 0;
+    if (reduced()) {
+      h.set({ day: target });
+      return;
+    }
+    const v = { d: h.mood.day };
+    const tw = gsap.to(v, { d: target, duration: 1.2, ease: "expo.inOut", onUpdate: () => h.set({ day: v.d }) });
+    return () => void tw.kill();
+  }, [morning]);
+
   // On phones, follow the visitor's seat.
   useEffect(() => {
     if (seat === "nina" || seat === "omar") setView(seat);
@@ -236,9 +252,15 @@ export default function Mission({
 
   return (
     <section id="mission" ref={root} className={s.mission} data-phase={morning ? "morning" : "night"} data-tone={morning ? "light" : "dark"} aria-labelledby="mission-title">
-      <div className={s.morningField} aria-hidden="true">
-        {morning && <Iridescent seed={2.3} />}
-      </div>
+      <FieldWindow
+        mood="night"
+        seed={2.3}
+        className={s.field}
+        onHandle={(h) => {
+          field.current = h;
+          if (h && morning) h.set({ day: 1 });
+        }}
+      />
       <div className={s.marquee} aria-hidden="true">
         <div data-marquee="">
           {Array.from({ length: 3 }, (_, i) => (

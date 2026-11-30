@@ -7,9 +7,9 @@
 }
 .field {
   position: absolute;
-  inset: -4% 0;
+  /* a little past every edge, so the cursor lean and the scroll depth never show a seam */
+  inset: -4% -16px;
   z-index: -1;
-  will-change: transform;
 }
 
 /* The ticker: a slow line of the night's own phrases. */

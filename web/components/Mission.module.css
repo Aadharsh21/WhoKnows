@@ -37,15 +37,19 @@
   --pop-ink: #b52b08;
   background: #f4f3ef;
 }
-.morningField {
-  position: absolute;
-  inset: 0;
+.field {
   z-index: -1;
-  opacity: 0;
-  transition: opacity 1.6s ease;
 }
-.mission[data-phase="morning"] .morningField {
-  opacity: 1;
+/* Without WebGL, the morning stand-in is the hero's CSS bands. */
+.mission[data-phase="morning"] .field:global(:not(html.field-live *)) {
+  background:
+    radial-gradient(60% 80% at 85% 20%, var(--g-red) 0%, transparent 60%),
+    linear-gradient(118deg, var(--g-blue) 0%, var(--g-green) 22%, var(--g-yellow) 42%, var(--g-orange) 60%, var(--g-red) 76%, var(--g-yellow) 100%);
+}
+/* With the field live, the section's own ground steps aside so the canvas behind the page shows. */
+:global(html.field-live) .mission,
+:global(html.field-live) .mission[data-phase="morning"] {
+  background: transparent;
 }
 .marquee {
   position: absolute;
@@ -447,7 +451,9 @@ span.option[data-chosen] {
   flex-direction: column;
   align-items: center;
   padding: 92px 18px 20px;
-  background: var(--night);
+  /* A hair short of opaque on purpose: an opaque lock lets Chrome cull the field canvas behind the page
+     over the wrong area (a band the phone's width, up to the top of the viewport). */
+  background: rgb(13 14 15 / 0.995);
   color: var(--night-ink);
   text-align: center;
 }

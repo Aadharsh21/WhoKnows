@@ -197,26 +197,33 @@ p {
   top: 16px;
 }
 
-/* The field: a WebGL canvas over a CSS stand-in of the same bands. */
-.iridescent {
+/* The field (lib/field.ts): one fixed WebGL canvas behind the page, seen through windows that sections mark.
+   Each window's own background is its stand-in without WebGL; once the field is live it goes transparent,
+   and so do the grounds it would otherwise hide behind (the body's paper stays on the page root). */
+.field-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+}
+.field-window {
   position: absolute;
   inset: 0;
-  overflow: hidden;
+}
+.field-hero {
   background:
     radial-gradient(60% 80% at 85% 20%, var(--g-red) 0%, transparent 60%),
     radial-gradient(55% 70% at 15% 85%, var(--g-blue) 0%, transparent 65%),
     linear-gradient(118deg, var(--g-blue) 0%, var(--g-green) 22%, var(--g-yellow) 42%, var(--g-orange) 60%, var(--g-red) 76%, var(--g-yellow) 100%);
 }
-.iridescent canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  transition: opacity 600ms ease;
+.field-night {
+  background: var(--night);
 }
-.iridescent canvas[data-ready] {
-  opacity: 1;
+html.field-live body,
+html.field-live .field-window {
+  background: transparent;
 }
 
 /* Buttons: one family. Primary is solid ink.
