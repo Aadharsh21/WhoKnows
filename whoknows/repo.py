@@ -193,7 +193,7 @@ def build_team(repo, days: int = 1825, top: int = 60, now: float | None = None) 
                                                        now, part_terms[f]))
 
     people = [{"id": pid[k], "name": names[k], "role": f"{counts[k]} commits", "sleep": [],
-               "policy": {"auto": ["notes/*"]}} for k in order]
+               "policy": {"auto": ["notes/*"]}, "emails": sorted(emails[k])} for k in order]
     notes = {pid[k]: [c for c in commits if key_of[c["email"]] == k] for k in order}
     return {"repo": source.name, "people": people, "parts": parts, "part_terms": part_terms, "common": common,
             "cards": cards,
@@ -275,27 +275,32 @@ class RepoTeam:
 
     def ask(self, question: str, show: int = 5, quote_from: int = 3) -> dict:
         """Who knows, ranked, and what the top people wrote about it in their own commit messages."""
-        start = len(self.net.steps)
-        hits = self.you.find_who_knows(question)
-        hits.sort(key=lambda h: (-h[1].get("match", 0), -RANK[h[1]["answer"]], -h[1].get("when", 0)))
-        if hits:  # keep the people who match nearly as well as the best one
-            top = hits[0][1].get("match", 0)
-            hits = [h for h in hits if h[1].get("match", 0) >= max(1, top - 1)]
-        self.you.last_hits = [pid for pid, _ in hits]
-        quotes = self.you.ask_question(question, people=self.you.last_hits[:quote_from]) if hits else []
-        steps = self.net.steps[start:]
-        notified = {s["person"] for s in steps if s["type"] in ("phone", "decision") and s["person"] != "you"}
-        asked = sum(1 for s in steps if s["type"] == "msg" and s["kind"] == "who_knows")
-        return {
-            "question": question,
-            "asked": asked,
-            "know": len(hits),
-            "who": [{"person": self.net.name(pid), "level": r["answer"], "why": r["why"]} for pid, r in hits[:show]],
-            "quotes": [{"person": self.net.name(pid), "text": " ".join(q["text"].split())} for pid, q in quotes][:quote_from],
-            "notified": len(notified),
-            "blocked": sum(1 for s in steps if s["type"] == "blocked"),
-            "messages": sum(1 for s in steps if s["type"] == "msg" and not s["kind"].startswith("reply:")),
-        }
+        return ask_from(self.net, self.you, question, show, quote_from)
+
+
+def ask_from(net, asker, question: str, show: int = 5, quote_from: int = 3) -> dict:
+    """One agent asks the rest of its network: who knows, ranked, and what the top people wrote about it."""
+    start = len(net.steps)
+    hits = asker.find_who_knows(question)
+    hits.sort(key=lambda h: (-h[1].get("match", 0), -RANK[h[1]["answer"]], -h[1].get("when", 0)))
+    if hits:  # keep the people who match nearly as well as the best one
+        top = hits[0][1].get("match", 0)
+        hits = [h for h in hits if h[1].get("match", 0) >= max(1, top - 1)]
+    asker.last_hits = [pid for pid, _ in hits]
+    quotes = asker.ask_question(question, people=asker.last_hits[:quote_from]) if hits else []
+    steps = net.steps[start:]
+    notified = {s["person"] for s in steps if s["type"] in ("phone", "decision") and s["person"] != asker.id}
+    asked = sum(1 for s in steps if s["type"] == "msg" and s["kind"] == "who_knows")
+    return {
+        "question": question,
+        "asked": asked,
+        "know": len(hits),
+        "who": [{"person": net.name(pid), "level": r["answer"], "why": r["why"]} for pid, r in hits[:show]],
+        "quotes": [{"person": net.name(pid), "text": " ".join(q["text"].split())} for pid, q in quotes][:quote_from],
+        "notified": len(notified),
+        "blocked": sum(1 for s in steps if s["type"] == "blocked"),
+        "messages": sum(1 for s in steps if s["type"] == "msg" and not s["kind"].startswith("reply:")),
+    }
 
 
 # -------------------------------------------------------------------- CLI
