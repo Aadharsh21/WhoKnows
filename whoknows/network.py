@@ -12,6 +12,7 @@ from fnmatch import fnmatchcase
 
 from . import clock, protocol
 from .agent import join_names
+from .cards import parts_in
 
 
 def _label(kind: str, body: dict) -> str:
@@ -82,6 +83,17 @@ def _reply_label(kind: str, reply: dict) -> str:
             "asking": "asking them", "asleep": "asleep", "seen": "seen"}.get(status, status)
 
 
+class Unreachable(Exception):
+    """A transport couldn't get a request to the other agent or a reply back. The text says why."""
+
+
+class Local:
+    """Every agent in this one process: a request is a plain call to the other agent's receive()."""
+
+    def deliver(self, net, frm: str, to: str, kind: str, body: dict):
+        return net.receive(frm, to, kind, body)
+
+
 class Network:
     def __init__(self, team: dict, choices: dict | None = None):
         self.team = team
@@ -95,8 +107,16 @@ class Network:
         self._after: list = []
         self._depth = 0
         self.board = {p["id"]: {"owners": [], "note": ""} for p in self.parts}
+        self.transport = Local()
+        self.remote: dict[str, str] = {}  # agents hosted in another process: id -> first name
 
     # ------------------------------------------------------------- setup
+
+    def add_remote(self, pid: str, first: str) -> None:
+        """A teammate whose agent runs somewhere else. Messages to it go through self.transport."""
+        if pid not in self.agents and pid not in self.remote:
+            self.remote[pid] = first
+            self.order.append(pid)
 
     def add(self, agent) -> None:
         self.agents[agent.id] = agent
@@ -106,15 +126,37 @@ class Network:
     def others(self, pid: str) -> list[str]:
         return [a for a in self.order if a != pid]
 
+    ROUTE_ABOVE = 12  # on a team this size or smaller, asking everyone is quick and can't miss anyone
+
+    def likely(self, asker: str, question: str) -> list[str]:
+        """Who to ask first about a question: on a big team, the people tied to the parts it mentions, from
+        their agents' cards and the team board. Everyone else is asked only if none of them knows."""
+        others = self.others(asker)
+        parts = set(parts_in(question, self.parts))
+        if len(others) <= self.ROUTE_ABOVE or not parts:
+            return others
+        tied = set()
+        for pid in parts:
+            entry = self.board.get(pid, {})
+            tied.update(entry.get("owners", ()), entry.get("knowers", ()), entry.get("backup", ()))
+        for aid in self.here():
+            if any(c.part in parts for c in self.agents[aid].card.claims):
+                tied.add(aid)
+        return [a for a in others if a in tied] or others
+
+    def here(self) -> list[str]:
+        """The agents this process runs, in team order. Anything that reads an agent's own state uses these."""
+        return [a for a in self.order if a in self.agents]
+
     def name(self, pid: str) -> str:
         agent = self.agents.get(pid)
-        return agent.first if agent else pid
+        return agent.first if agent else self.remote.get(pid, pid)
 
     # -------------------------------------------------------------- time
 
     def start(self, t: int) -> None:
         self.t = t
-        for aid in self.order:
+        for aid in self.here():
             self.record("status", person=aid, state="awake" if self.agents[aid].awake() else "asleep")
 
     def advance_to(self, t: int) -> None:
@@ -122,7 +164,7 @@ class Network:
         events = []
         for day in range(self.t // clock.DAY, t // clock.DAY + 1):  # usually one night; the benchmark runs a week
             base = day * clock.DAY
-            for index, aid in enumerate(self.order):
+            for index, aid in enumerate(self.here()):
                 for s, e in self.agents[aid].person.get("sleep", ()):
                     for minute, state in ((base + clock.parse(s), "asleep"), (base + clock.parse(e), "awake")):
                         if self.t < minute <= t:
@@ -182,7 +224,7 @@ class Network:
             body = {}
         self._depth += 1
         try:
-            if frm not in self.agents or to not in self.agents:
+            if frm not in self.agents or (to not in self.agents and to not in self.remote):
                 self.record("blocked", sender=frm, to=to, kind=kind, label=_safe_label(kind, body),
                             reason="not on this team")
                 return {"status": "refused"}
@@ -200,17 +242,19 @@ class Network:
                 return {"status": "blocked", "reason": why}
             self.record("msg", sender=frm, to=to, kind=kind, label=_label(kind, body),
                         files=[f["path"] for f in body.get("shared", [])])
-            try:
-                reply = self.agents[to].handle(kind, body, frm)
-                protocol.check_reply(kind, reply)
-            except protocol.Invalid as e:
-                return self._error(to, frm, f"reply:{kind}", "internal", str(e))
-            except Exception as e:  # the receiver's bug must not reach the sender
-                return self._error(to, frm, f"reply:{kind}", "internal", type(e).__name__)
-            ok, why = self.agents[to].gate.check("reply", reply, frm)
-            if not ok:
-                self.record("blocked", sender=to, to=frm, kind="reply", label=f"reply to {kind}", reason=why)
-                return {"status": "blocked", "reason": why}
+            if to in self.agents:
+                reply, delivered = self.receive(frm, to, kind, body)
+            else:
+                try:
+                    reply, delivered = self.transport.deliver(self, frm, to, kind, body)
+                    if delivered:
+                        protocol.check_reply(kind, reply)  # never trust what comes back over the wire
+                except protocol.Invalid as e:
+                    return self._error(to, frm, f"reply:{kind}", "bad_reply", str(e))
+                except Unreachable as e:
+                    return self._error(frm, to, kind, "unreachable", str(e))
+            if not delivered:
+                return reply
             self.record("msg", sender=to, to=frm, kind=f"reply:{kind}", label=_reply_label(kind, reply),
                         files=[f["path"] for f in reply.get("shared", [])])
             return reply
@@ -218,6 +262,22 @@ class Network:
             self._depth -= 1
             if self._depth == 0:
                 self._flush()
+
+    def receive(self, frm: str, to: str, kind: str, body: dict) -> tuple[dict, bool]:
+        """The receiving half of send: agent `to` handles the request and its own gate checks the reply.
+        Runs in whichever process hosts `to`. Returns the reply, and False if it's an error or a block."""
+        try:
+            reply = self.agents[to].handle(kind, body, frm)
+            protocol.check_reply(kind, reply)
+        except protocol.Invalid as e:
+            return self._error(to, frm, f"reply:{kind}", "internal", str(e)), False
+        except Exception as e:  # the receiver's bug must not reach the sender
+            return self._error(to, frm, f"reply:{kind}", "internal", type(e).__name__), False
+        ok, why = self.agents[to].gate.check("reply", reply, frm)
+        if not ok:
+            self.record("blocked", sender=to, to=frm, kind="reply", label=f"reply to {kind}", reason=why)
+            return {"status": "blocked", "reason": why}, False
+        return reply, True
 
     def _error(self, sender: str, to: str, kind: str, reason: str, detail: str) -> dict:
         """Record a message that couldn't be handled. The other side only hears the reason."""
@@ -238,7 +298,7 @@ class Network:
         duplicates, parts nobody owns, and parts the deadline depends on that only one person knows."""
         claims: dict[str, list[str]] = {}
         knows: dict[str, list[str]] = {}
-        for aid in self.order:
+        for aid in self.here():
             card = self.agents[aid].card
             mine = card.public_claims()
             known = card.known_parts()
@@ -307,7 +367,7 @@ class Network:
         def load(aid):
             return sum(1 for b in self.board.values() if aid in b["owners"] or aid in b.get("backup", []))
 
-        pool = [a for a in self.order if a != knower and self.agents[a].awake() and not self.agents[a].person.get("busy")]
+        pool = [a for a in self.here() if a != knower and self.agents[a].awake() and not self.agents[a].person.get("busy")]
         if not pool:
             return None
         return sorted(pool, key=lambda a: (-relevance(a), load(a), self.order.index(a)))[0]
@@ -387,7 +447,7 @@ class Network:
         def load(aid):
             return sum(1 for b in self.board.values() if aid in b["owners"])
 
-        pool = [a for a in self.order if self.agents[a].awake() and not self.agents[a].person.get("busy")]
+        pool = [a for a in self.here() if self.agents[a].awake() and not self.agents[a].person.get("busy")]
         return sorted(pool, key=lambda a: (-len(needs & set(self.agents[a].person.get("good_at", ()))),
                                            load(a), self.order.index(a)))
 

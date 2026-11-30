@@ -31,6 +31,7 @@ from .agent import PersonalAgent
 from .cards import RANK, Card, Claim, when_words
 from .network import Network
 from .policy import Policy
+from .sources import LocalGit, SourceError, open_source
 from .workspace import Workspace
 
 # Words that say nothing about which part of a codebase a question is about.
@@ -125,11 +126,12 @@ def _slug(name: str, taken: set) -> str:
     return slug
 
 
-def build_team(repo: Path, days: int = 1825, top: int = 60, now: float | None = None) -> dict:
-    """People, parts and cards for a real repo, from its own history."""
-    repo = Path(repo)
+def build_team(repo, days: int = 1825, top: int = 60, now: float | None = None) -> dict:
+    """People, parts and cards for a real repo, from its own history. `repo` is a path to a checkout or a
+    source from sources.py (a GitHub repo, say)."""
+    source = repo if hasattr(repo, "commits") else LocalGit(repo)
     now = time.time() if now is None else now
-    commits = [c for c in read_history(repo, days) if not BOT.search(c["name"]) and not BOT.search(c["email"])]
+    commits = [c for c in source.commits(days) if not BOT.search(c["name"]) and not BOT.search(c["email"])]
 
     # One person per name, whatever addresses they committed from.
     key_of = {}
@@ -143,6 +145,8 @@ def build_team(repo: Path, days: int = 1825, top: int = 60, now: float | None = 
         if k in keep:
             names.setdefault(k, c["name"])
             emails[k].add(c["email"])
+            if c.get("login"):  # from GitHub: the login CODEOWNERS uses, even behind a private address
+                emails[k].add(f"{c['login']}@github.com")
     order = sorted(keep, key=lambda k: (-counts[k], k))  # most active first; ties by name, so runs repeat
     pid = {k: _slug(names[k], taken) for k in order}
 
@@ -151,7 +155,7 @@ def build_team(repo: Path, days: int = 1825, top: int = 60, now: float | None = 
     files = sorted({f for c in commits for f in c["files"]})
     # A word in most paths (the package's own name, like "flask" in src/flask/) says nothing about any one part.
     df = Counter(w for f in files for w in path_words(f))
-    common = {w for w, n in df.items() if len(files) >= 10 and n > 0.4 * len(files)} | path_words(repo.name)
+    common = {w for w, n in df.items() if len(files) >= 10 and n > 0.4 * len(files)} | path_words(source.name)
     part_terms = {f: frozenset(path_words(f) - common) for f in files}
     parts = [{"id": f, "name": f, "owner": None, "paths": [f], "keywords": []} for f in files]
 
@@ -180,7 +184,7 @@ def build_team(repo: Path, days: int = 1825, top: int = 60, now: float | None = 
                 return pid[k]
         return None
 
-    for pattern, handle in read_codeowners(repo):
+    for pattern, handle in source.codeowners():
         who = person_for(handle)
         if who:
             for f in part_terms:
@@ -191,7 +195,7 @@ def build_team(repo: Path, days: int = 1825, top: int = 60, now: float | None = 
     people = [{"id": pid[k], "name": names[k], "role": f"{counts[k]} commits", "sleep": [],
                "policy": {"auto": ["notes/*"]}} for k in order]
     notes = {pid[k]: [c for c in commits if key_of[c["email"]] == k] for k in order}
-    return {"repo": repo.name, "people": people, "parts": parts, "part_terms": part_terms, "common": common,
+    return {"repo": source.name, "people": people, "parts": parts, "part_terms": part_terms, "common": common,
             "cards": cards,
             "notes": notes, "commits": len(commits), "days": days}
 
@@ -246,7 +250,7 @@ class RepoTeam:
     """A network of agents for one repo, plus an asker who isn't on the team."""
 
     def __init__(self, repo, days: int = 1825, top: int = 60, now: float | None = None, workdir=None):
-        self.info = build_team(Path(repo), days, top, now)
+        self.info = build_team(open_source(str(repo)) if isinstance(repo, (str, Path)) else repo, days, top, now)
         self._tmp = tempfile.TemporaryDirectory() if workdir is None else None
         root = Path(workdir or self._tmp.name)
         team = {"project": {"name": self.info["repo"]}, "people": self.info["people"], "parts": self.info["parts"]}
@@ -310,7 +314,7 @@ def render(result: dict) -> str:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Ask a real git repo's contributors' agents who knows what.")
-    parser.add_argument("repo", help="path to a git repository")
+    parser.add_argument("repo", help="path to a git repository, or github:owner/name (GITHUB_TOKEN for private repos)")
     parser.add_argument("questions", nargs="*", help="questions to ask; with none, type them one per line")
     parser.add_argument("--days", type=int, default=1825, help="how far back to read history (default 1825, five years)")
     parser.add_argument("--top", type=int, default=60, help="how many of the most active people get an agent")
@@ -320,6 +324,9 @@ def main(argv=None) -> int:
         team = RepoTeam(args.repo, args.days, args.top)
     except (subprocess.CalledProcessError, FileNotFoundError):
         print(f"{args.repo} doesn't look like a git repository.", file=sys.stderr)
+        return 1
+    except SourceError as e:
+        print(f"Couldn't read {args.repo}: {e}.", file=sys.stderr)
         return 1
     info = team.info
     if not args.json:
