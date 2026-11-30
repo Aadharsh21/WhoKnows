@@ -21,7 +21,8 @@ uniform vec3 paperRgb;
 uniform vec2 mouse;      // cursor in window uv
 uniform float pull;
 uniform float grain;
-uniform float flatTop;      // canvas px from the window's top over which the night starts flat (seam A meets it)
+uniform float flatTop;
+uniform float tint;      // the lyrics glow: a ramp position (1 deep blue at 1 AM, 0.375 warm by 7 AM); < 0 for none      // canvas px from the window's top over which the night starts flat (seam A meets it)
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -90,7 +91,15 @@ void main() {
     float fromTop = origin.y + size.y - gl_FragCoord.y;
     c = mix(c, vec3(0.051, 0.055, 0.059), (1.0 - dd) * (1.0 - smoothstep(0.0, flatTop, fromTop)));
   }
-  c = mix(c, paperRgb, paper);
+  if (tint >= 0.0) {
+    // The glow: one colour of the ramp, chosen by the time of the line being played, moving gently, in a soft
+    // band across the middle of the window; the paper covers the rest.
+    c = mix(ramp(tint + (c.r - c.b) * 0.08), c, 0.25);
+    float band = exp(-pow((uv.y - 0.5) / 0.34, 2.0));
+    c = mix(paperRgb, c, (1.0 - paper) * band);
+  } else {
+    c = mix(c, paperRgb, paper);
+  }
 
   float g = hash(gl_FragCoord.xy + fract(t * 7.0) * 91.0) - 0.5;
   c += g * grain * mix(0.35, 1.0, dd);

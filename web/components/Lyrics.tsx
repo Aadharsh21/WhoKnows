@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pause, Play } from "lucide-react";
 import { gsap, reduced } from "@/lib/motion";
+import { Spring, SPRINGS } from "@/lib/spring";
+import type { FieldHandle } from "@/lib/field";
+import FieldWindow from "./FieldWindow";
 import type { Recording, Scenario, Step } from "@/lib/types";
 import s from "./Lyrics.module.css";
 
@@ -50,8 +53,12 @@ const short = (text: string) => {
   return cut.slice(0, cut.lastIndexOf(" ")) + "...";
 };
 
-export default function Lyrics({ recording, scenario }: { recording: Recording; scenario: Scenario }) {
-  const all = useMemo(() => linesFrom(recording, scenario), [recording, scenario]);
+export default function Lyrics({ recording, scenario, mine: own }: { recording: Recording; scenario: Scenario; mine?: Recording | null }) {
+  // The visitor's own night once it has something to show; until then, the whole recorded night.
+  const ownLines = useMemo(() => (own ? linesFrom(own, scenario) : []), [own, scenario]);
+  const recorded = useMemo(() => linesFrom(recording, scenario), [recording, scenario]);
+  const mine = ownLines.length > 1;
+  const all = mine ? ownLines : recorded;
   const [onlyReached, setOnlyReached] = useState(false);
   const lines = useMemo(() => (onlyReached ? all.filter((l) => l.reached) : all), [all, onlyReached]);
   const [active, setActive] = useState(0);
@@ -130,21 +137,83 @@ export default function Lyrics({ recording, scenario }: { recording: Recording; 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onlyReached]);
 
+  // Seeking or stepping by hand pauses autoplay for 4 s, then it carries on (Apple Music). Pausing with the
+  // button is a choice, so that one stays paused.
+  const resume = useRef(0);
+  const holdThenResume = () => {
+    setPlaying(false);
+    window.clearTimeout(resume.current);
+    resume.current = window.setTimeout(() => {
+      if (!touched.current && !reduced()) setPlaying(true);
+    }, 4000);
+  };
+  useEffect(() => () => window.clearTimeout(resume.current), []);
   const seek = (i: number) => {
-    touched.current = true;
-    setActive(i);
+    setActive(Math.max(0, Math.min(lines.length - 1, i)));
+    holdThenResume();
   };
 
+  // Keys, while focus is in this section: Space plays or pauses, Up and Down step.
+  const onKey = (e: React.KeyboardEvent) => {
+    const onButton = (e.target as HTMLElement).closest("button");
+    if (e.key === " " && !onButton) {
+      e.preventDefault();
+      touched.current = true;
+      setPlaying((p) => !p);
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      seek(active + (e.key === "ArrowDown" ? 1 : -1));
+    }
+  };
+
+  // The glow behind the paper warms with the time of the line being played: deep blue at 1 AM, warm by 7 AM.
+  const glow = useRef<FieldHandle | null>(null);
+  useEffect(() => {
+    const h = glow.current;
+    if (!h || !cur) return;
+    const target = 1 - 0.625 * Math.max(0, Math.min(1, (cur.t - 67) / (420 - 67)));
+    if (reduced()) return void h.set({ tint: target });
+    const v = { x: h.mood.tint ?? 1 };
+    const tw = gsap.to(v, { x: target, duration: 1.2, ease: "power2.inOut", onUpdate: () => h.set({ tint: v.x }) });
+    return () => void tw.kill();
+  }, [cur]);
+
+  // Paused things get smaller: the clock springs down to 0.9 while the night is paused.
+  const clockBox = useRef<HTMLDivElement>(null);
+  const clockSpring = useRef<Spring | null>(null);
+  useEffect(() => {
+    const el = clockBox.current;
+    if (!el) return;
+    clockSpring.current ??= new Spring(0.9, (v) => (el.style.scale = String(v)), SPRINGS.ui);
+    if (reduced()) clockSpring.current.set(playing ? 1 : 0.9);
+    else clockSpring.current.to(playing ? 1 : 0.9);
+  }, [playing]);
+  useEffect(() => () => clockSpring.current?.stop(), []);
+
   return (
-    <section id="night" ref={root} className={s.lyrics} aria-labelledby="night-title">
+    <section id="night" ref={root} className={s.lyrics} aria-labelledby="night-title" onKeyDown={onKey}>
+      <FieldWindow
+        mood="glow"
+        seed={5.1}
+        className={s.glow}
+        onHandle={(h) => {
+          glow.current = h;
+        }}
+      />
       <div className={s.inner}>
         <div className={s.side}>
           <h2 id="night-title" className={s.title}>
-            The whole night,
+            {mine ? "Your night," : "The whole night,"}
             <span className={s.push}>line by line</span>
           </h2>
           <div className={s.now} aria-live="polite">
-            <span className={s.clock}>{cur?.time ?? ""}</span>
+            <div ref={clockBox} className={s.clockBox}>
+              <span className={s.clock}>{cur?.time ?? ""}</span>
+            </div>
+            {/* selectedbase's autoplay line: fills over each line's 2.6 s, and stops while paused */}
+            <span className={s.progress} aria-hidden="true">
+              <i key={`${active}-${lines.length}`} data-playing={playing || undefined} />
+            </span>
             <span className={s.whom}>
               {cur ? (cur.voice === "person" ? `${cur.who} types` : cur.voice === "decision" ? `${cur.who} decides` : `To ${cur.who}'s phone`) : ""}
             </span>

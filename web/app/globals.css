@@ -254,6 +254,9 @@ p {
 .field-night {
   background: var(--night);
 }
+.field-glow {
+  background: transparent;
+}
 html.field-live body,
 html.field-live .field-window {
   background: transparent;
