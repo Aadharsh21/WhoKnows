@@ -1,0 +1,325 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { ArrowUp, Check, Moon, RotateCcw } from "lucide-react";
+import { gsap, reduced } from "@/lib/motion";
+import { BEATS } from "@/lib/mission";
+import { OBJECTIVES, OBJECTIVE_TEXT, type NightState } from "@/lib/night";
+import type { EngineState } from "@/lib/engine";
+import type { Scenario } from "@/lib/types";
+import Phone from "./Phone";
+import Network from "./Network";
+import s from "./Mission.module.css";
+
+function fmtMinutes(t: number) {
+  const m = ((Math.round(t) % 1440) + 1440) % 1440;
+  const h = Math.floor(m / 60);
+  return `${h % 12 || 12}:${String(m % 60).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+}
+
+/** The night's clock: when time jumps, the minutes roll forward instead of teleporting. */
+function Clock({ t, demo }: { t: number; demo: number }) {
+  const el = useRef<HTMLSpanElement>(null);
+  const left = useRef<HTMLSpanElement>(null);
+  const shown = useRef(t);
+  useEffect(() => {
+    const from = { v: shown.current };
+    const paint = (v: number) => {
+      if (el.current) el.current.textContent = fmtMinutes(v);
+      const d = Math.max(0, demo - v);
+      if (left.current) left.current.textContent = d > 0 ? `${Math.floor(d / 60)} h ${Math.round(d % 60)} min to the demo` : "Demo time";
+    };
+    if (reduced() || Math.abs(t - from.v) < 2) {
+      shown.current = t;
+      paint(t);
+      return;
+    }
+    const tw = gsap.to(from, {
+      v: t,
+      duration: Math.min(1.4, 0.4 + Math.abs(t - from.v) / 400),
+      ease: "power2.inOut",
+      onUpdate: () => {
+        shown.current = from.v;
+        paint(from.v);
+      },
+    });
+    return () => {
+      tw.kill();
+    };
+  }, [t, demo]);
+  return (
+    <div className={s.clockBox}>
+      <span ref={el} className={s.clock} aria-live="polite">
+        {fmtMinutes(t)}
+      </span>
+      <span ref={left} className={s.clockLeft} />
+    </div>
+  );
+}
+
+function Counter({ label, value, other, pop }: { label: string; value: number; other?: number; pop?: boolean }) {
+  const el = useRef<HTMLSpanElement>(null);
+  const shown = useRef(value);
+  useEffect(() => {
+    const o = { v: shown.current };
+    if (reduced() || o.v === value) {
+      shown.current = value;
+      if (el.current) el.current.textContent = String(value);
+      return;
+    }
+    const tw = gsap.to(o, {
+      v: value,
+      duration: 0.5,
+      ease: "power2.out",
+      onUpdate: () => {
+        shown.current = Math.round(o.v);
+        if (el.current) el.current.textContent = String(Math.round(o.v));
+      },
+    });
+    return () => {
+      tw.kill();
+    };
+  }, [value]);
+  return (
+    <div className={s.counter} data-pop={(pop && value > 0) || undefined}>
+      <span ref={el} className={`${s.counterValue} num`}>
+        {value}
+      </span>
+      <span className={s.counterLabel}>{label}</span>
+      {other !== undefined && (
+        <span className={s.counterOther}>
+          Group chat: <span className="num">{other}</span>
+        </span>
+      )}
+    </div>
+  );
+}
+
+export default function Mission({
+  scenario,
+  night,
+  beat,
+  busy,
+  caption,
+  notice,
+  engineState,
+  groupChat,
+  onGroupChat,
+  onBeat,
+  onSay,
+  onAnswer,
+  onReset,
+}: {
+  scenario: Scenario;
+  night: NightState;
+  beat: number;
+  busy: boolean;
+  caption: string | null;
+  notice: string | null;
+  engineState: EngineState;
+  groupChat: boolean;
+  onGroupChat: (v: boolean) => void;
+  onBeat: (i: number) => void;
+  onSay: (text: string) => void;
+  onAnswer: (key: string, value: string) => void;
+  onReset: () => void;
+}) {
+  const people = scenario.team.people;
+  const byId = Object.fromEntries(people.map((p) => [p.id, p]));
+  const [view, setView] = useState<"nina" | "omar">("nina");
+  const [text, setText] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  const started = beat > 0;
+  const next = BEATS[beat];
+  const seat = night.seat ?? "nina";
+  const morningPending = night.pending.length > 0;
+  const finished = beat >= BEATS.length && !morningPending;
+  const delay = reduced() ? 0 : Math.min(1300, 250 + night.packets.length * 45);
+  const demo = 9 * 60;
+
+  // On phones, follow the visitor's seat.
+  useEffect(() => {
+    if (seat === "nina" || seat === "omar") setView(seat);
+  }, [seat]);
+
+  const send = (e: React.FormEvent) => {
+    e.preventDefault();
+    const t = text.trim();
+    if (!t || busy) return;
+    setText("");
+    onSay(t);
+  };
+
+  const composer = (who: "nina" | "omar") => {
+    if (seat !== who) return null;
+    if (!started) {
+      return (
+        <div className={s.composer}>
+          <button type="button" className="pill pill-primary" onClick={() => onBeat(0)} disabled={busy}>
+            Start as Nina
+          </button>
+        </div>
+      );
+    }
+    const chip = next && (next.kind === "chip" || next.kind === "morning") && !morningPending ? next : null;
+    return (
+      <div className={s.composer}>
+        {next?.kind === "sleep" && !morningPending && (
+          <button type="button" className={`pill pill-primary ${s.sleepBtn}`} data-sleep-anchor="" onClick={() => onBeat(beat)} disabled={busy}>
+            <Moon size={16} strokeWidth={1.75} aria-hidden="true" /> {next.label}
+          </button>
+        )}
+        {chip && (
+          <button type="button" className={s.chip} onClick={() => onBeat(beat)} disabled={busy}>
+            {chip.label}
+          </button>
+        )}
+        {morningPending && <p className={s.hint}>Omar decides. Pick an answer above.</p>}
+        <form className={s.inputRow} onSubmit={send}>
+          <label htmlFor={`say-${who}`} className="sr-only">
+            Message your agent
+          </label>
+          <input
+            id={`say-${who}`}
+            ref={input}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder={engineState === "loading" ? "Waking the engine..." : "Or type to your agent"}
+            maxLength={600}
+            autoComplete="off"
+            disabled={busy}
+          />
+          <button type="submit" className={s.send} aria-label="Send" disabled={busy || !text.trim()}>
+            <ArrowUp size={16} strokeWidth={2} />
+          </button>
+        </form>
+      </div>
+    );
+  };
+
+  const phone = (who: "nina" | "omar") => (
+    <Phone
+      person={byId[who]}
+      msgs={night.phones[who] ?? []}
+      awake={night.awake[who]}
+      seat={seat === who && started}
+      held={night.held[who] ?? []}
+      time={night.time}
+      t={night.t}
+      pending={night.pending}
+      busy={busy}
+      delay={delay}
+      onAnswer={onAnswer}
+      pinged={night.pinged.includes(who)}
+    >
+      {composer(who)}
+    </Phone>
+  );
+
+  const others = people.filter((p) => p.id !== "nina" && p.id !== "omar");
+  const lastPing = [...others].reverse().find((p) => night.phones[p.id]?.at(-1)?.ping);
+
+  return (
+    <section id="mission" className={s.mission} aria-labelledby="mission-title">
+      <div className={s.head}>
+        <div>
+          <h2 id="mission-title" className="section-title">
+            Fix checkout before the 9 AM demo
+          </h2>
+          <p className="section-lede">
+            It&apos;s 1:07 AM. Checkout is broken and you&apos;re Nina. Find who wrote the payments code and get it fixed without
+            waking anyone. Every message here comes from the real engine.
+          </p>
+        </div>
+        <ol className={s.objectives} aria-label="Objectives">
+          {OBJECTIVES.map((o) => (
+            <li key={o} data-done={night.done[o] || undefined}>
+              <span className={s.check} aria-hidden="true">
+                <Check size={12} strokeWidth={2.5} />
+              </span>
+              {OBJECTIVE_TEXT[o]}
+              <span className="sr-only">{night.done[o] ? " (done)" : ""}</span>
+            </li>
+          ))}
+        </ol>
+      </div>
+
+      <div className={s.tabs} role="tablist" aria-label="Whose phone">
+        {(["nina", "omar"] as const).map((w) => (
+          <button key={w} role="tab" aria-selected={view === w} className={s.tab} onClick={() => setView(w)} type="button">
+            {byId[w].name.split(" ")[0]}
+            {seat === w && started ? " (you)" : ""}
+          </button>
+        ))}
+      </div>
+
+      <div className={s.stage} data-stage="" data-view={view} data-group={groupChat || undefined}>
+        <div className={s.side} data-who="nina">
+          {phone("nina")}
+        </div>
+
+        <div className={s.center}>
+          <Clock t={night.t} demo={demo} />
+          <Network people={people} night={night} groupChat={groupChat} />
+          <div className={s.counters}>
+            <Counter label="Wake-ups" value={night.counters.woken} other={night.counters.chatWoken} pop />
+            <Counter label="Pings to people" value={night.counters.pings} other={night.counters.chatPings} pop />
+            <Counter label="Agent messages" value={night.counters.agentMsgs} />
+          </div>
+          <div className={s.captionRow} aria-live="polite">
+            {caption ? (
+              <p className={s.caption}>{caption}</p>
+            ) : groupChat && night.chatWoken.length ? (
+              <p className={s.caption} data-pop="">
+                In a group chat, that message would have woken {night.chatWoken.map((id) => byId[id].name.split(" ")[0]).join(", ").replace(/, ([^,]+)$/, " and $1")}.
+              </p>
+            ) : lastPing && night.pinged.length ? (
+              <p className={s.caption}>
+                {lastPing.name.split(" ")[0]}&apos;s phone: {night.phones[lastPing.id].at(-1)!.text.split(". ")[0].replace(/\.$/, "")}.
+              </p>
+            ) : null}
+          </div>
+        </div>
+
+        <div className={s.side} data-who="omar">
+          {phone("omar")}
+        </div>
+      </div>
+
+      <div className={s.controls}>
+        <label className={s.toggle}>
+          <input type="checkbox" checked={groupChat} onChange={(e) => onGroupChat(e.target.checked)} />
+          <span className={s.switch} aria-hidden="true" />
+          Group chat mode
+          <span className={s.toggleHint}>see what the same night costs in a group chat</span>
+        </label>
+        <span className={s.engine} data-state={engineState}>
+          <i aria-hidden="true" />
+          {engineState === "live"
+            ? "Live: the real Python engine is running in your browser"
+            : engineState === "loading"
+              ? "Starting the Python engine in your browser"
+              : engineState === "unavailable"
+                ? "Recorded run (the live engine couldn't start here)"
+                : "Recorded run of the real engine; it goes live when you leave the script"}
+        </span>
+        <button type="button" className="pill pill-ghost pill-small" onClick={onReset} disabled={busy || !started}>
+          <RotateCcw size={14} strokeWidth={1.75} aria-hidden="true" /> Play again
+        </button>
+      </div>
+
+      {notice && <p className={s.notice}>{notice}</p>}
+
+      {finished && (
+        <div className={s.end} role="status">
+          <h3>Fixed by {night.commits[0]?.at ?? "7:00 AM"}.</h3>
+          <p>
+            <span className="num">{night.counters.woken}</span> wake-ups (a group chat: <span className="num">{night.counters.chatWoken}</span>).{" "}
+            <span className="num">{night.counters.pings}</span> pings to people (a group chat: <span className="num">{night.counters.chatPings}</span>).{" "}
+            <span className="num">{night.counters.agentMsgs}</span> messages between agents did the rest.
+          </p>
+        </div>
+      )}
+    </section>
+  );
+}

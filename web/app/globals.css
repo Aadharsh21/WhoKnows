@@ -1,0 +1,283 @@
+/* Hallmark · v2.0.0 · theme: custom, brief-pinned (Cosmos homepage reference + the two-quiet-one-loud trio) · genre: modern-minimal · signature: the real engine playing the night between two phones
+   critique: the gallery and the mission carry engine text verbatim (straight quotes, long words); that is product content, not copy.
+   waive 58: the mission phones and the night gallery are the product's own messages, rendered from the engine; marketing copy stays under 80 words a screen.
+   waive 49: the attack deck buttons are two-line cards (title + route) by design. */
+/* WhoKnows: two quiet colors and one loud one.
+   q1 is the deep ground, q2 the light. At night q1 is the page and q2 the ink; in the morning they swap.
+   The pop color marks one thing only: a person's attention being spent. */
+
+:root,
+:root[data-trio="night"] {
+  --q1: #0b0f10;
+  --q2: #e8ecea;
+  --pop: #ffb21e;
+  --pop-deep: #8f5400;
+  --on-pop: #1a1200;
+}
+:root[data-trio="lagoon"] {
+  --q1: #05242c;
+  --q2: #f2f6f7;
+  --pop: #ff5fa8;
+  --pop-deep: #b0124f;
+  --on-pop: #2a0016;
+}
+:root[data-trio="lime"] {
+  --q1: #0d0d0c;
+  --q2: #f2f0ea;
+  --pop: #c8f031;
+  --pop-deep: #44600a;
+  --on-pop: #151a00;
+}
+
+:root {
+  --ground: var(--q1);
+  --ink: var(--q2);
+  --surface: color-mix(in oklab, var(--q1) 92%, var(--q2));
+  --surface-2: color-mix(in oklab, var(--q1) 85%, var(--q2));
+  --surface-3: color-mix(in oklab, var(--q1) 76%, var(--q2));
+  --ink-dim: color-mix(in oklab, var(--q2) 64%, var(--q1));
+  --ink-faint: color-mix(in oklab, var(--q2) 42%, var(--q1));
+  --line: color-mix(in oklab, var(--q2) 12%, transparent);
+  --line-strong: color-mix(in oklab, var(--q2) 22%, transparent);
+  --paper: var(--q2);
+  --paper-ink: var(--q1);
+  --paper-dim: color-mix(in oklab, var(--q1) 62%, var(--q2));
+  --pop-soft: color-mix(in oklab, var(--pop) 18%, transparent);
+  /* the pop color as text or a thin line: full strength at night, deepened on light grounds for contrast */
+  --pop-ink: var(--pop);
+
+  --font-ui: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-person: var(--font-serif), ui-serif, Georgia, serif;
+  --font-agent: var(--font-geist-mono), ui-monospace, "SFMono-Regular", monospace;
+  --font-clock: var(--font-departure), var(--font-agent);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-exit: cubic-bezier(0.7, 0, 0.84, 0);
+
+  --r-tile: 4px;
+  --r-chip: 6px;
+  --r-bubble: 14px;
+  --r-panel: 16px;
+  --r-phone: 40px;
+
+  --gutter: clamp(16px, 4vw, 48px);
+  --max: 1240px;
+  color-scheme: dark;
+}
+
+:root[data-mode="morning"] {
+  --ground: var(--q2);
+  --ink: var(--q1);
+  --surface: color-mix(in oklab, var(--q2) 90%, var(--q1));
+  --surface-2: color-mix(in oklab, var(--q2) 83%, var(--q1));
+  --surface-3: color-mix(in oklab, var(--q2) 74%, var(--q1));
+  --ink-dim: color-mix(in oklab, var(--q1) 68%, var(--q2));
+  --ink-faint: color-mix(in oklab, var(--q1) 48%, var(--q2));
+  --line: color-mix(in oklab, var(--q1) 12%, transparent);
+  --line-strong: color-mix(in oklab, var(--q1) 22%, transparent);
+  --paper: var(--q1);
+  --paper-ink: var(--q2);
+  --paper-dim: color-mix(in oklab, var(--q2) 66%, var(--q1));
+  --pop-ink: var(--pop-deep);
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  overflow-x: clip;
+  background: var(--ground);
+  color: var(--ink);
+  -webkit-text-size-adjust: 100%;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  scrollbar-color: var(--surface-3) var(--ground);
+}
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+body {
+  overflow-x: clip;
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 1rem;
+  line-height: 1.5;
+  background: var(--ground);
+  color: var(--ink);
+  font-feature-settings: "ss01", "cv11";
+}
+
+::selection {
+  background: var(--ink);
+  color: var(--ground);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+input,
+textarea,
+button {
+  font: inherit;
+  color: inherit;
+}
+input,
+textarea {
+  caret-color: var(--pop);
+}
+button {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 500;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.skip {
+  position: fixed;
+  left: 16px;
+  top: -60px;
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--ground);
+  text-decoration: none;
+  transition: top 160ms var(--ease-out);
+}
+.skip:focus-visible {
+  top: 16px;
+}
+
+/* Pills: the one button family. Primary is the light pill, as in the reference. */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 22px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    transform 140ms var(--ease-out),
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
+}
+.pill:active {
+  transform: scale(0.97);
+}
+.pill-primary {
+  background: var(--ink);
+  color: var(--ground);
+}
+.pill-ghost {
+  background: transparent;
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+.pill-pop {
+  background: var(--pop);
+  color: var(--on-pop);
+}
+.pill-small {
+  min-height: 36px;
+  padding: 0 14px;
+  font-size: 0.875rem;
+}
+@media (hover: hover) and (pointer: fine) {
+  .pill-primary:hover {
+    background: color-mix(in oklab, var(--ink) 86%, var(--ground));
+  }
+  .pill-ghost:hover {
+    border-color: var(--ink-dim);
+  }
+  .pill-pop:hover {
+    background: color-mix(in oklab, var(--pop) 88%, var(--ink));
+  }
+}
+.pill:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.wrap {
+  width: 100%;
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+
+.section-title {
+  font-size: clamp(2rem, 3.6vw, 3.25rem);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  font-weight: 500;
+}
+.section-lede {
+  margin-top: 16px;
+  max-width: 56ch;
+  color: var(--ink-dim);
+  font-size: 1.0625rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,128 @@
+.gallery {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 120px var(--gutter);
+  scroll-margin-top: 64px;
+}
+.head {
+  margin-bottom: 32px;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 28px;
+}
+.filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 0;
+  background: var(--surface-2);
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    transform 120ms var(--ease-out);
+}
+.filter span {
+  color: var(--ink-faint);
+  font-size: 0.8125rem;
+}
+.filter:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .filter:hover {
+    background: var(--surface-3);
+  }
+}
+.filter[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--ground);
+}
+.filter[aria-pressed="true"] span {
+  color: color-mix(in oklab, var(--ground) 60%, var(--ink));
+}
+
+.wall {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  columns: 4 240px;
+  column-gap: 12px;
+}
+.tile {
+  break-inside: avoid;
+  margin-bottom: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px;
+  border-radius: var(--r-tile);
+  background: var(--surface-2);
+}
+.tile[data-voice="person"] {
+  background: var(--paper);
+  color: var(--paper-ink);
+}
+.tile[data-voice="decision"] {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+.tile[data-reached] {
+  background: var(--pop);
+  color: var(--on-pop);
+}
+.meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+  color: var(--ink-faint);
+}
+.tile[data-voice="person"] .meta {
+  color: var(--paper-dim);
+}
+.tile[data-reached] .meta {
+  color: color-mix(in oklab, var(--on-pop) 70%, var(--pop));
+}
+.text {
+  font-family: var(--font-agent);
+  font-size: 0.78125rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.tile[data-voice="person"] .text {
+  font-family: var(--font-person);
+  font-size: 1.375rem;
+  line-height: 1.12;
+}
+.tile[data-voice="decision"] .text {
+  font-family: var(--font-ui);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+@media (max-width: 760px) {
+  .gallery {
+    padding: 80px var(--gutter);
+  }
+  .wall {
+    columns: 2 150px;
+    column-gap: 8px;
+  }
+  .tile {
+    margin-bottom: 8px;
+    padding: 12px;
+  }
+  .tile[data-voice="person"] .text {
+    font-size: 1.125rem;
+  }
+}
