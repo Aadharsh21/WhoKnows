@@ -62,11 +62,19 @@ export default function Depth() {
         target.x = e.clientX / innerWidth - 0.5;
         target.y = e.clientY / innerHeight - 0.5;
       };
+      let leaners: HTMLElement[] = [];
+      let found = 0;
       tick = () => {
         now.x += (target.x - now.x) * 0.08;
         now.y += (target.y - now.y) * 0.08;
         if (Math.abs(target.x - now.x) < 0.0005 && Math.abs(target.y - now.y) < 0.0005) return;
-        document.querySelectorAll<HTMLElement>("[data-lean]").forEach((el) => {
+        // look the elements up once a second at most, not every frame
+        const t = performance.now();
+        if (t - found > 1000) {
+          leaners = [...document.querySelectorAll<HTMLElement>("[data-lean]")];
+          found = t;
+        }
+        leaners.forEach((el) => {
           const px = 4 * Number(el.dataset.lean || 1);
           el.style.translate = `${(-now.x * 2 * px).toFixed(2)}px ${(-now.y * 2 * px).toFixed(2)}px`;
         });

@@ -47,6 +47,8 @@
   --font-person: var(--font-serif), ui-serif, Georgia, serif;
   --font-agent: var(--font-mono);
   --font-clock: var(--font-departure), var(--font-mono);
+  /* headlines: Bebas Neue, an all-caps condensed display face */
+  --font-display: var(--font-bebas), "Arial Narrow", "Helvetica Neue Condensed", sans-serif;
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
@@ -392,10 +394,10 @@ html.field-live .field-window {
 }
 .section-title {
   grid-column: 1 / -1;
-  font-family: var(--font-mono);
-  font-size: clamp(2.25rem, 5.6vw, 5.25rem);
-  line-height: 0.98;
-  letter-spacing: -0.04em;
+  font-family: var(--font-display);
+  font-size: clamp(3.25rem, 8.4vw, 8rem);
+  line-height: 0.9;
+  letter-spacing: 0.005em;
   text-transform: uppercase;
   font-weight: 400;
 }
@@ -440,7 +442,8 @@ html.field-live .field-window {
    (light specks). It jitters every 200ms in two steps, transform only, like selectedbase's; still for reduced motion. */
 .grain {
   position: fixed;
-  inset: -50%;
+  /* just big enough for the 37px jitter: a layer four times the screen was costly to composite */
+  inset: -48px;
   z-index: 70;
   pointer-events: none;
   background: var(--ink);
@@ -563,48 +566,29 @@ html[data-under="dark"] .grain {
   font-size: clamp(3.5rem, 11vw, 10rem);
 }
 
-/* The ring cursor (RingCursor.tsx): decoration over the real cursor, pointer: fine only. */
-.ring-cursor {
+/* The cursor hint (CursorHint.tsx): a small label beside the real pointer over a few zones, mouse only. */
+.cursor-hint {
   position: fixed;
   left: 0;
   top: 0;
   z-index: 90;
-  width: 10px;
-  height: 10px;
-  margin: -5px 0 0 -5px;
-  display: grid;
-  place-items: center;
-  border: 1.5px solid #fff;
-  border-radius: 50%;
-  mix-blend-mode: difference;
-  pointer-events: none;
-  opacity: 0;
-  transition:
-    width var(--t-ui) var(--ease-move),
-    height var(--t-ui) var(--ease-move),
-    margin var(--t-ui) var(--ease-move),
-    opacity var(--t-hover) ease;
-}
-.ring-cursor[data-on] {
-  opacity: 1;
-}
-.ring-cursor[data-big] {
-  width: 64px;
-  height: 64px;
-  margin: -32px 0 0 -32px;
-}
-.ring-cursor span {
+  padding: 4px 8px;
+  border-radius: var(--r-tile);
+  background: var(--night);
+  color: var(--night-ink);
   font-family: var(--font-mono);
   font-size: 12px;
-  color: #fff;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
   opacity: 0;
   transition: opacity var(--t-hover) ease;
 }
-.ring-cursor[data-big] span {
+.cursor-hint[data-on] {
   opacity: 1;
 }
 @media not ((hover: hover) and (pointer: fine)) {
-  .ring-cursor {
+  .cursor-hint {
     display: none;
   }
 }
