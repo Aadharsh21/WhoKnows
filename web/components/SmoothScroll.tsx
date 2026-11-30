@@ -8,7 +8,7 @@ import { gsap, ScrollTrigger, reduced, setLenis } from "@/lib/motion";
 export default function SmoothScroll() {
   useEffect(() => {
     if (reduced()) return;
-    const lenis = new Lenis({ lerp: 0.1, smoothWheel: true });
+    const lenis = new Lenis({ lerp: 0.1, smoothWheel: true, syncTouch: false });
     setLenis(lenis);
     lenis.on("scroll", ScrollTrigger.update);
     const tick = (time: number) => lenis.raf(time * 1000);

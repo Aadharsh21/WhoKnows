@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { gsap, reduced, scrollToEl } from "@/lib/motion";
+import { exit, move, reveal, T } from "@/lib/ease";
 import s from "./Header.module.css";
 
 export const REPO = "https://github.com/Aadharsh21/WhoKnows";
@@ -46,9 +47,9 @@ export default function Header() {
       } else {
         tl.current = gsap
           .timeline()
-          .fromTo(el, { clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(${r}px at ${x}px ${y}px)`, duration: 0.75, ease: "expo.inOut" })
-          .from(el.querySelectorAll("[data-menu-link]"), { yPercent: 110, duration: 0.7, ease: "expo.out", stagger: 0.045 }, 0.35)
-          .from(el.querySelector("[data-menu-mark]"), { yPercent: 30, opacity: 0, duration: 1, ease: "expo.out" }, 0.3);
+          .fromTo(el, { clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(${r}px at ${x}px ${y}px)`, duration: T.wipe, ease: move })
+          .from(el.querySelectorAll("[data-menu-link]"), { yPercent: 110, duration: T.reveal, ease: reveal, stagger: 0.045 }, 0.3)
+          .from(el.querySelector("[data-menu-mark]"), { yPercent: 30, opacity: 0, duration: T.big, ease: reveal }, 0.25);
       }
       (el.querySelector("a") as HTMLElement | null)?.focus({ preventScroll: true });
     } else if (!el.hidden) {
@@ -57,7 +58,7 @@ export default function Header() {
         el.hidden = true;
       };
       if (reduced()) done();
-      else tl.current = gsap.timeline({ onComplete: done }).to(el, { clipPath: `circle(0px at ${x}px ${y}px)`, duration: 0.45, ease: "expo.in" });
+      else tl.current = gsap.timeline({ onComplete: done }).to(el, { clipPath: `circle(0px at ${x}px ${y}px)`, duration: 0.35, ease: exit });
     }
   }, [open]);
 
@@ -68,7 +69,10 @@ export default function Header() {
       raf = 0;
       const under = document.elementsFromPoint(innerWidth / 2, 36).find((el) => el.closest("[data-tone]"));
       const t = (under?.closest("[data-tone]") as HTMLElement | null)?.dataset.tone;
-      setTone(t === "dark" ? "dark" : "light");
+      const next = t === "dark" ? "dark" : "light";
+      setTone(next);
+      // The grain reads the same tone, so it can switch from ink specks to light specks over the night.
+      document.documentElement.dataset.under = next;
     };
     const on = () => {
       if (!raf) raf = requestAnimationFrame(check);
@@ -101,7 +105,7 @@ export default function Header() {
     if (!href.startsWith("#")) return;
     e.preventDefault();
     setOpen(false);
-    setTimeout(() => scrollToEl(href, { offset: 0, duration: 1.2 }), reduced() ? 0 : 380);
+    setTimeout(() => scrollToEl(href, { offset: 0, duration: 1.2 }), reduced() ? 0 : 360);
   };
 
   return (

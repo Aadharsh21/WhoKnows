@@ -3,6 +3,7 @@
 import { useRef } from "react";
 import { useGSAP } from "@gsap/react";
 import { gsap, ScrollTrigger, SplitText, reduced, scrollToEl } from "@/lib/motion";
+import { move, reveal, T } from "@/lib/ease";
 import Iridescent from "./Iridescent";
 import { REPO } from "./Header";
 import s from "./Hero.module.css";
@@ -32,24 +33,25 @@ export default function Hero({ fact, onStart }: { fact: { chat: string; whoknows
     () => {
       const mm = gsap.matchMedia();
       mm.add("(prefers-reduced-motion: no-preference)", () => {
-        const one = SplitText.create("[data-line='1']", { type: "chars", mask: "chars" });
-        const two = SplitText.create("[data-line='2']", { type: "chars", mask: "chars" });
+        // Entrance, once (plan 9.2.5, beat 1): each line rises out of its mask, line 2 90ms after line 1
+        // because it sits further right; the hairlines draw down; the arrow's stroke draws; the copy fades in.
+        // Scroll depth and cursor lean are attributes read by <Depth />, so nothing here runs on scroll.
+        const one = SplitText.create("[data-line='1']", { type: "lines", mask: "lines" });
+        const two = SplitText.create("[data-line='2']", { type: "lines", mask: "lines" });
         const delay = document.documentElement.classList.contains("preloading") ? 1.15 : 0.1;
-        const tl = gsap.timeline({ delay, defaults: { ease: "expo.out" } });
-        tl.from(one.chars, { yPercent: 105, duration: 1.1, stagger: 0.03 }, 0)
-          .from(two.chars, { yPercent: 105, duration: 1.1, stagger: 0.03 }, 0.18)
-          .from("[data-hair-line]", { scaleY: 0, transformOrigin: "top", duration: 1.2, stagger: 0.07, ease: "expo.inOut" }, 0.2)
-          .from("[data-hair-label]", { y: 10, opacity: 0, duration: 0.8, stagger: 0.07 }, 0.5)
-          .from("[data-plus]", { scale: 0, opacity: 0, duration: 0.5, stagger: { each: 0.04, from: "random" }, ease: "back.out(2)" }, 0.6)
-          .from("[data-arrow-path]", { strokeDashoffset: 260, duration: 1.1, ease: "expo.inOut" }, 0.45)
-          .from("[data-hero-sub], [data-ticker], [data-hero-mark]", { opacity: 0, duration: 0.9, ease: "power2.out" }, 0.5);
+        const tl = gsap.timeline({ delay });
+        tl.from(one.lines, { yPercent: 105, duration: T.reveal, ease: reveal }, 0)
+          .from(two.lines, { yPercent: 105, duration: T.reveal, ease: reveal }, 0.09)
+          .from("[data-hair-line]", { scaleY: 0, transformOrigin: "top", duration: 0.6, stagger: 0.04, ease: reveal }, 0.15)
+          .from("[data-hair-label]", { yPercent: 100, opacity: 0, duration: 0.6, stagger: 0.04, ease: reveal }, 0.3)
+          .from("[data-plus]", { scale: 0.6, opacity: 0, duration: 0.3, stagger: { each: 0.03, from: "random" }, ease: reveal }, 0.35)
+          .from("[data-arrow-path]", { strokeDashoffset: 260, duration: 0.7, ease: move }, 0.3)
+          .from("[data-hero-sub], [data-ticker], [data-hero-mark]", { opacity: 0, duration: T.ui, ease: reveal }, 0.6);
 
-        // Depth: as the page scrolls away, the two lines and the field drift at different speeds.
-        const st = { trigger: root.current, start: "top top", end: "bottom top", scrub: 0.6 };
-        gsap.to("[data-line='1']", { yPercent: -60, ease: "none", scrollTrigger: st });
-        gsap.to("[data-line='2']", { yPercent: -25, ease: "none", scrollTrigger: st });
-        gsap.to("[data-field]", { yPercent: 18, scale: 1.08, ease: "none", scrollTrigger: st });
+        // The ticker fades out over the first 20% of the scroll away from the hero.
+        gsap.to("[data-ticker]", { opacity: 0, ease: "none", scrollTrigger: { trigger: root.current, start: "top top", end: "20% top", scrub: true } });
         return () => {
+          tl.kill();
           one.revert();
           two.revert();
           ScrollTrigger.getAll().forEach((t) => t.trigger === root.current && t.kill());
@@ -90,7 +92,7 @@ export default function Hero({ fact, onStart }: { fact: { chat: string; whoknows
 
   return (
     <section id="top" ref={root} className={s.hero} aria-labelledby="hero-title">
-      <div className={s.field} data-field="">
+      <div className={s.field} data-field="" data-depth="0.05" data-lean="1">
         <Iridescent />
       </div>
 
@@ -108,7 +110,7 @@ export default function Hero({ fact, onStart }: { fact: { chat: string; whoknows
         </div>
       </div>
 
-      <div className={s.plus} aria-hidden="true">
+      <div className={s.plus} aria-hidden="true" data-lean="3">
         {Array.from({ length: 8 }, (_, i) => (
           <span key={i} data-plus="">
             +
@@ -117,15 +119,15 @@ export default function Hero({ fact, onStart }: { fact: { chat: string; whoknows
       </div>
 
       <h1 id="hero-title" className={s.title}>
-        <span className={s.line1} data-line="1">
+        <span className={s.line1} data-line="1" data-depth="0.12">
           At 1:07 AM,
         </span>
-        <span className={s.line2} data-line="2">
+        <span className={s.line2} data-line="2" data-depth="0.2">
           who knows?
         </span>
       </h1>
 
-      <nav className={s.hairlines} aria-label="On this page">
+      <nav className={s.hairlines} aria-label="On this page" data-lean="2">
         {HAIRLINES.map((h, i) => (
           <a
             key={h.href}

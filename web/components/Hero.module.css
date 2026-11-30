@@ -103,7 +103,8 @@
   font-family: var(--font-mono);
   font-size: 0.8125rem;
   line-height: 1.3;
-  transition: transform 220ms var(--ease-out);
+  /* `translate`, not `transform`: GSAP owns transform for the entrance */
+  transition: translate var(--t-ui) var(--ease-out);
 }
 .hairLine {
   position: absolute;
@@ -118,7 +119,7 @@
 }
 @media (hover: hover) and (pointer: fine) {
   .hair:hover .hairLabel {
-    transform: translateX(6px);
+    translate: 6px 0;
   }
 }
 

@@ -30,12 +30,13 @@
 }
 .cols a {
   display: block;
+  width: fit-content;
   font-size: clamp(1.25rem, 2vw, 1.75rem);
   font-weight: 600;
   letter-spacing: -0.035em;
   line-height: 1.25;
   text-decoration: none;
-  transition: opacity 160ms ease;
+  transition: opacity var(--t-hover) ease;
 }
 @media (hover: hover) and (pointer: fine) {
   .cols:hover a {

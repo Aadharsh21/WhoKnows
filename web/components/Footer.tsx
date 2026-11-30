@@ -21,20 +21,20 @@ export default function Footer() {
         <nav className={s.cols} aria-label="Footer">
           <div>
             <p className={s.kick}>On this page</p>
-            <a href="#mission">Play the night</a>
-            <a href="#night">Every message</a>
-            <a href="#numbers">The numbers</a>
-            <a href="#break">Break the gate</a>
+            <a className="link link-bare" href="#mission">Play the night</a>
+            <a className="link link-bare" href="#night">Every message</a>
+            <a className="link link-bare" href="#numbers">The numbers</a>
+            <a className="link link-bare" href="#break">Break the gate</a>
           </div>
           <div>
             <p className={s.kick}>Elsewhere</p>
-            <a href={REPO} target="_blank" rel="noreferrer">
+            <a className="link link-bare" href={REPO} target="_blank" rel="noreferrer">
               GitHub
             </a>
-            <a href={DISCORD} target="_blank" rel="noreferrer">
+            <a className="link link-bare" href={DISCORD} target="_blank" rel="noreferrer">
               Discord sandbox
             </a>
-            <a href={VIDEO} target="_blank" rel="noreferrer">
+            <a className="link link-bare" href={VIDEO} target="_blank" rel="noreferrer">
               Demo video
             </a>
           </div>

@@ -9,7 +9,7 @@
   padding: 0 var(--gutter);
   color: var(--field-ink);
   pointer-events: none;
-  transition: color 250ms ease;
+  transition: color 500ms var(--ease-move);
 }
 .header[data-ink="dark"] {
   color: var(--night-ink);
@@ -36,7 +36,7 @@
   font-family: var(--font-mono);
   font-size: 0.8125rem;
   text-align: right;
-  transition: opacity 150ms ease;
+  transition: opacity var(--t-hover) ease;
 }
 @media (hover: hover) and (pointer: fine) {
   .menuBtn:hover {
@@ -80,7 +80,9 @@
 }
 .cols a span {
   display: inline-block;
-  transition: transform 300ms var(--ease-out), opacity 200ms ease;
+  /* hover uses `translate`, never `transform`: GSAP owns transform for the reveal, and a CSS transition on it
+     makes GSAP read a half-finished offset as the resting position */
+  transition: translate var(--t-ui) var(--ease-out), opacity var(--t-hover) ease;
 }
 @media (hover: hover) and (pointer: fine) {
   .cols:hover a span {
@@ -88,7 +90,7 @@
   }
   .cols a:hover span {
     opacity: 1;
-    transform: translateX(8px);
+    translate: 8px 0;
   }
 }
 .panelMark {
