@@ -81,12 +81,13 @@
 .mark {
   margin-top: 64px;
   padding: 0 var(--gutter);
-  font-weight: 700;
   font-size: clamp(5rem, 24vw, 24rem);
-  line-height: 0.78;
-  letter-spacing: -0.075em;
   color: var(--night-3);
   user-select: none;
+}
+.mark :global(.wordmark) {
+  line-height: 0.78;
+  letter-spacing: -0.075em;
 }
 .bottom {
   max-width: 1320px;

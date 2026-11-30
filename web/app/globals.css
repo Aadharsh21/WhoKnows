@@ -437,21 +437,85 @@ html[data-under="dark"] .grain {
   }
 }
 
-/* The opening count. Only drawn when scripts run (html.js), so the page never hides without them. */
+/* "whoknows.": one wordmark everywhere (components/Wordmark.tsx). The DOM text stays for screen readers and as
+   the fallback; once the canvas has drawn it, the text goes transparent but keeps its box. */
+.wordmark {
+  position: relative;
+  display: inline-block;
+  font-family: var(--font-ui);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.055em;
+  white-space: nowrap;
+}
+.wordmark canvas {
+  position: absolute;
+  pointer-events: none;
+}
+.wordmark[data-drawn] > [data-wm-text] {
+  color: transparent;
+}
+
+/* The opening (Preloader.tsx). Only drawn when scripts run (html.js), so the page never hides without them.
+   It sits above the header and under the grain, so the paper is grainy like the reference. */
 .preloader {
   display: none;
 }
 .js.preloading .preloader {
   position: fixed;
   inset: 0;
-  z-index: 80;
-  display: grid;
-  place-items: center;
-  background: var(--ground);
+  z-index: 65;
+  display: block;
+}
+.preloader-paper {
+  position: absolute;
+  inset: 0;
+  /* a hair short of opaque, like the asleep lock screen: an opaque layer lets Chrome cull the field canvas
+     behind the page over the wrong area while the paper lifts */
+  background: color-mix(in srgb, var(--ground) 99.5%, transparent);
   color: var(--ink);
 }
-.preloader span {
-  font-family: var(--font-mono);
-  font-size: 0.875rem;
+.preloader-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1;
+  opacity: 0.12;
+  vector-effect: non-scaling-stroke;
+}
+.preloader-lines path {
+  stroke-dasharray: 6 10;
+  animation: preloader-drift 1.6s linear infinite;
+}
+.preloader-lines path:nth-child(2) {
+  animation-duration: 2.1s;
+  animation-direction: reverse;
+}
+@keyframes preloader-drift {
+  to {
+    stroke-dashoffset: -64;
+  }
+}
+.preloader-clock {
+  position: absolute;
+  left: var(--gutter);
+  bottom: 28px;
+  font-family: var(--font-clock);
+  font-size: 1rem;
   font-variant-numeric: tabular-nums;
+}
+.preloader .wordmark:not([data-drawn]) > [data-wm-text] {
+  /* the opening's mark starts scattered, so its crisp text never flashes before the canvas draws */
+  opacity: 0;
+}
+.preloader-mark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  color: var(--ink);
+  font-size: clamp(3.5rem, 11vw, 10rem);
 }

@@ -5,6 +5,7 @@ import { useGSAP } from "@gsap/react";
 import { gsap, ScrollTrigger, SplitText, reduced, scrollToEl } from "@/lib/motion";
 import { move, reveal, T } from "@/lib/ease";
 import FieldWindow from "./FieldWindow";
+import Wordmark, { type WordmarkHandle } from "./Wordmark";
 import { REPO } from "./Header";
 import s from "./Hero.module.css";
 
@@ -28,6 +29,7 @@ const HAIRLINES = [
 export default function Hero({ fact, onStart }: { fact: { chat: string; whoknows: string }; onStart: () => void }) {
   const root = useRef<HTMLElement>(null);
   const arrow = useRef<HTMLAnchorElement>(null);
+  const mark = useRef<WordmarkHandle>(null);
 
   useGSAP(
     () => {
@@ -38,15 +40,42 @@ export default function Hero({ fact, onStart }: { fact: { chat: string; whoknows
         // Scroll depth and cursor lean are attributes read by <Depth />, so nothing here runs on scroll.
         const one = SplitText.create("[data-line='1']", { type: "lines", mask: "lines" });
         const two = SplitText.create("[data-line='2']", { type: "lines", mask: "lines" });
-        const delay = document.documentElement.classList.contains("preloading") ? 1.15 : 0.1;
-        const tl = gsap.timeline({ delay });
+        const preloading = document.documentElement.classList.contains("preloading");
+        const tl = gsap.timeline({ paused: preloading, delay: preloading ? 0 : 0.1 });
+        // With the opening running, the entrance starts as its paper lifts (or at its failsafe).
+        const lift = () => tl.play();
+        if (preloading) window.addEventListener("wk:lift", lift, { once: true });
         tl.from(one.lines, { yPercent: 105, duration: T.reveal, ease: reveal }, 0)
           .from(two.lines, { yPercent: 105, duration: T.reveal, ease: reveal }, 0.09)
           .from("[data-hair-line]", { scaleY: 0, transformOrigin: "top", duration: 0.6, stagger: 0.04, ease: reveal }, 0.15)
           .from("[data-hair-label]", { yPercent: 100, opacity: 0, duration: 0.6, stagger: 0.04, ease: reveal }, 0.3)
           .from("[data-plus]", { scale: 0.6, opacity: 0, duration: 0.3, stagger: { each: 0.03, from: "random" }, ease: reveal }, 0.35)
           .from("[data-arrow-path]", { strokeDashoffset: 260, duration: 0.7, ease: move }, 0.3)
-          .from("[data-hero-sub], [data-ticker], [data-hero-mark]", { opacity: 0, duration: T.ui, ease: reveal }, 0.6);
+          .from("[data-hero-sub], [data-ticker]", { opacity: 0, duration: T.ui, ease: reveal }, 0.6);
+
+        // The corner wordmark: without the opening it assembles here (900 ms); with it, the opening's mark flies in
+        // and lands on it. Scrolling out of the hero scatters it (0 to 0.6 with progress).
+        const wm = mark.current;
+        const scat = { intro: 1, scroll: 0 };
+        const apply = () => wm && (wm.state.scatter = Math.max(scat.intro, scat.scroll));
+        const heroMark = root.current!.querySelector<HTMLElement>("[data-hero-mark]")!;
+        if (preloading) {
+          gsap.set(heroMark, { opacity: 0 });
+          scat.intro = 0;
+          window.addEventListener("wk:landed", () => gsap.set(heroMark, { opacity: 1 }), { once: true });
+        } else {
+          tl.to(scat, { intro: 0, duration: 0.9, ease: "expo.out", onUpdate: apply }, 0.2);
+        }
+        apply();
+        ScrollTrigger.create({
+          trigger: root.current,
+          start: "top top",
+          end: "bottom top",
+          onUpdate: (st) => {
+            scat.scroll = st.progress * 0.6;
+            apply();
+          },
+        });
 
         // Seam A, the night falls (plan 9.2.5), after selectedbase's record: a night disc centred on the arrow grows
         // with the scroll and rides up with the hero; nothing is pinned. Its scale is scrubbed with a slight trail,
@@ -94,6 +123,7 @@ export default function Hero({ fact, onStart }: { fact: { chat: string; whoknows
         // The ticker fades out over the first 20% of the scroll away from the hero.
         gsap.to("[data-ticker]", { opacity: 0, ease: "none", scrollTrigger: { trigger: root.current, start: "top top", end: "20% top", scrub: true } });
         return () => {
+          window.removeEventListener("wk:lift", lift);
           tl.kill();
           one.revert();
           two.revert();
@@ -187,9 +217,9 @@ export default function Hero({ fact, onStart }: { fact: { chat: string; whoknows
 
       <div className={s.disc} data-night-disc="" aria-hidden="true" />
 
-      <p className={s.wordmark} data-hero-mark="" aria-hidden="true">
-        WHO.KNOWS
-      </p>
+      <div className={s.wordmark} data-hero-mark="" data-lean="1" aria-hidden="true">
+        <Wordmark ref={mark} interactive />
+      </div>
     </section>
   );
 }

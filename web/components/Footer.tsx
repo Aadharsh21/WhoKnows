@@ -1,4 +1,5 @@
 import { REPO, DISCORD, VIDEO } from "./Header";
+import FooterMark from "./FooterMark";
 import s from "./Footer.module.css";
 
 const WORDS = [
@@ -55,9 +56,7 @@ export default function Footer() {
         </div>
       </div>
 
-      <p className={s.mark} aria-hidden="true">
-        whoknows.
-      </p>
+      <FooterMark className={s.mark} />
       <div className={s.bottom}>
         <span>By Aadharsh Arunn and Swayam Vinod Sugandhi</span>
         <span>Type: Geist, Geist Mono, Instrument Serif, Departure Mono</span>

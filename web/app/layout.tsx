@@ -58,10 +58,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     >
       <head>
         <script
-          // Before paint: mark scripts as on, and run the opening count once per session.
+          // Before paint: mark scripts as on, and run the opening once per session (not on deep links or reduced motion).
           dangerouslySetInnerHTML={{
             __html:
-              "document.documentElement.classList.add('js');try{if(!sessionStorage.getItem('wk-seen')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('preloading')}catch(e){}",
+              "document.documentElement.classList.add('js');try{if(!sessionStorage.getItem('wk-seen')&&!location.hash&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('preloading')}catch(e){}",
           }}
         />
       </head>
