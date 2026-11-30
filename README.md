@@ -167,6 +167,12 @@ git clone https://github.com/pallets/flask
 python3 -m whoknows.repo flask "who knows the session cookie code?" "why do blueprints need unique names?"
 ```
 
+Or skip the clone and read it straight from GitHub's API (set `GITHUB_TOKEN` for private repos and a higher rate limit):
+
+```sh
+python3 -m whoknows.repo github:pallets/flask "who knows the session cookie code?"
+```
+
 Real output, Flask at commit d086db85:
 
 ```
@@ -350,8 +356,12 @@ GitHub Actions runs them on Python 3.9 and 3.13 on every push, and checks that t
 pip install -r requirements-bot.txt
 export DISCORD_BOT_TOKEN=...
 export ANTHROPIC_API_KEY=...        # optional: free-form messages and drafting new kinds of changes
+export WHOKNOWS_DB=data/nights.db   # optional: keep every team's night across restarts and redeploys
+export WHOKNOWS_TIME_ZONE=America/Phoenix  # optional: run on the real time of day instead of story time
 python3 -m whoknows.bot
 ```
+
+Each server the bot is in is its own team with its own night. Someone in more than one picks theirs in a DM with `team <server name>`. With `WHOKNOWS_DB` set, a restart replays the night from the journal step for step, and approval buttons sent before it keep working. On a container host, point it at a mounted volume.
 
 The bot creates the three channels above: `#backchannel`, `#team-board` and `#teammates`. To host a public server for several people at once, see [docs/discord.md](docs/discord.md). The `Dockerfile` runs the same bot as a background worker on any container host.
 
