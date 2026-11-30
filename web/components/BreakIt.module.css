@@ -1,8 +1,31 @@
 .break {
+  /* A separate night, opened on top of this one (seam C): night tokens, rounded top corners, pulled up over the
+     numbers' last 30vh, which hold still underneath while it rises. */
+  --ground: var(--night);
+  --surface: var(--night-2);
+  --surface-2: var(--night-3);
+  --surface-3: var(--night-4);
+  --ink: var(--night-ink);
+  --ink-dim: var(--night-dim);
+  --ink-faint: var(--night-faint);
+  --line: var(--night-line);
+  --line-strong: var(--night-line-strong);
+  --paper: var(--night-ink);
+  --paper-ink: var(--night);
+  --paper-dim: #5b5d5d;
+  --pop-ink: var(--pop);
+  position: relative;
+  z-index: 2;
+  margin-top: -30vh;
+  border-radius: 28px 28px 0 0;
+  background: var(--night);
+  color: var(--ink);
+  scroll-margin-top: 0;
+}
+.sheetInner {
   max-width: 1320px;
   margin: 0 auto;
   padding: 120px var(--gutter);
-  scroll-margin-top: 64px;
 }
 .score {
   display: flex;
@@ -173,7 +196,7 @@
   top: 88px;
   min-height: 320px;
   padding: 18px;
-  border-radius: var(--r-panel);
+  border-radius: var(--r-card);
   background: var(--surface);
   box-shadow: inset 0 0 0 1px var(--line);
 }

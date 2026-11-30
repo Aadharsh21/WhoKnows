@@ -1,8 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useGSAP } from "@gsap/react";
-import { gsap, ScrollTrigger } from "@/lib/motion";
+import { gsap, ScrollTrigger, reduced } from "@/lib/motion";
 import type { Bench } from "@/lib/types";
 import s from "./Numbers.module.css";
 
@@ -11,6 +11,9 @@ const ARMS = [
   { id: "best_guess", name: "Message your best guess" },
   { id: "whoknows", name: "WhoKnows" },
 ] as const;
+
+/** Scroll depth of each block (9.2.5, beat 4): group chat left at 0.3, best guess right at -0.2, WhoKnows left at 0.15. */
+const DEPTH = [0.3, -0.2, 0.15];
 
 const pct = (v: number) => `${Math.round(v * 1000) / 10}%`.replace(".0%", "%");
 const n = (v: number) => v.toLocaleString("en-US");
@@ -22,38 +25,73 @@ export default function Numbers({ bench }: { bench: Bench }) {
   const a = m.arms;
   const seeds = Array.isArray(bench.seeds) ? bench.seeds.length : Number(bench.seeds ?? 1);
 
-  // Each row of people fills in once, when the chart first comes into view.
+  // Each block's people fill in once, when that block comes into view (scale 0.4 to 1, back.out).
   useGSAP(
     () => {
       const mm = gsap.matchMedia();
       mm.add("(prefers-reduced-motion: no-preference)", () => {
-        const rows = gsap.utils.toArray<HTMLElement>("[data-row]");
-        rows.forEach((row) => gsap.set(row.querySelectorAll("[data-person]"), { scale: 0.4, opacity: 0 }));
-        ScrollTrigger.create({
-          trigger: "[data-chart]",
-          start: "top 75%",
-          once: true,
-          onEnter: () =>
-            rows.forEach((row, i) =>
-              gsap.to(row.querySelectorAll("[data-person]"), {
-                scale: 1,
-                opacity: 1,
-                duration: 0.4,
-                ease: "back.out(1.6)",
-                stagger: { each: 0.018, ease: "power1.in" },
-                delay: i * 0.12,
-              }),
-            ),
+        gsap.utils.toArray<HTMLElement>("[data-row]").forEach((row) => {
+          const dots = row.querySelectorAll("[data-person]");
+          gsap.set(dots, { scale: 0.4, opacity: 0 });
+          ScrollTrigger.create({
+            trigger: row,
+            start: "top 80%",
+            once: true,
+            onEnter: () => gsap.to(dots, { scale: 1, opacity: 1, duration: 0.4, ease: "back.out(1.6)", stagger: { each: 0.018, ease: "power1.in" } }),
+          });
         });
       });
     },
     { scope: root },
   );
 
+  // Seam C (plan 9.2.5): the end of this section holds still (sticky, bottom-aligned) for 30vh while Break it rises
+  // over it as a night sheet. As it rises, the held frame steps back: it scales to 0.94 (0.97 on phones) about the
+  // middle of what is on screen, its corners round to 28px, and a veil darkens it. Scrolling back puts it away.
+  const frame = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = frame.current;
+    if (!el) return;
+    const place = () => {
+      el.style.top = `${Math.min(0, innerHeight - el.offsetHeight)}px`;
+      el.style.transformOrigin = `50% ${Math.max(0, el.offsetHeight - innerHeight / 2)}px`;
+    };
+    place();
+    const ro = new ResizeObserver(place);
+    ro.observe(el);
+    window.addEventListener("resize", place);
+    if (reduced()) return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", place);
+    };
+    const sheet = document.getElementById("break");
+    const small = innerWidth < 768;
+    const tw = gsap.fromTo(
+      el,
+      { scale: 1, borderRadius: 0, "--veil": 0 },
+      {
+        scale: small ? 0.97 : 0.94,
+        borderRadius: 28,
+        "--veil": 0.35,
+        ease: "none",
+        scrollTrigger: { trigger: sheet, start: "top bottom", end: "top top", scrub: 0.6, invalidateOnRefresh: true },
+      },
+    );
+    return () => {
+      tw.scrollTrigger?.kill();
+      tw.kill();
+      ro.disconnect();
+      window.removeEventListener("resize", place);
+    };
+  }, []);
+
   return (
     <section id="numbers" ref={root} className={s.numbers} aria-labelledby="numbers-title">
+      <div ref={frame} className={s.frame} data-tone="light">
+      <i className={s.veil} aria-hidden="true" />
+      <div className={s.inner}>
       <div className="section-head">
-        <h2 id="numbers-title" className="section-title">
+        <h2 id="numbers-title" className="section-title" data-reveal="">
           1,050 questions,
           <span className="push">three ways to ask</span>
         </h2>
@@ -63,16 +101,19 @@ export default function Numbers({ bench }: { bench: Bench }) {
         </p>
       </div>
 
+      {/* The three ways of asking as staggered blocks, like selectedbase's portraits: each on its own depth. */}
       <figure className={s.chart} data-chart="">
         <figcaption className="sr-only">People notified per question, by way of asking</figcaption>
-        {ARMS.map((arm) => {
+        {ARMS.map((arm, i) => {
           const v = a[arm.id].notified_per_question;
           const whole = Math.floor(v);
           const part = v - whole;
           return (
             <div
               key={arm.id}
-              className={s.row}
+              className={s.block}
+              data-i={i}
+              data-depth={DEPTH[i]}
               data-row=""
               data-dim={(hover && hover !== arm.id) || undefined}
               onPointerEnter={() => setHover(arm.id)}
@@ -82,23 +123,24 @@ export default function Numbers({ bench }: { bench: Bench }) {
               onBlur={() => setHover(null)}
               aria-label={`${arm.name}: ${v} people notified per question`}
             >
-              <span className={s.rowName}>{arm.name}</span>
               <span className={s.people} aria-hidden="true">
-                {Array.from({ length: whole }, (_, i) => (
-                  <i key={i} data-person="" />
+                {Array.from({ length: whole }, (_, k) => (
+                  <i key={k} data-person="" />
                 ))}
                 {part > 0.05 && <i data-person="" data-part="" style={{ ["--part" as string]: part }} />}
               </span>
-              <span className={`${s.rowValue} num`}>{v}</span>
+              <span className={s.blockName}>{arm.name}</span>
+              <span className={s.blockValue}>
+                <span className="num">{v}</span> people notified per question
+              </span>
               {hover === arm.id && (
                 <span className={s.tip} role="tooltip">
-                  {v} people notified per question, {n(a[arm.id].night_pings_per_week)} night pings a week
+                  {n(a[arm.id].night_pings_per_week)} night pings a week
                 </span>
               )}
             </div>
           );
         })}
-        <p className={s.axis}>People notified per question (average)</p>
       </figure>
 
       <div className={s.tableWrap}>
@@ -165,6 +207,9 @@ export default function Numbers({ bench }: { bench: Bench }) {
           </ul>
         </details>
       )}
+      </div>
+      </div>
+      <div className={s.hold} aria-hidden="true" />
     </section>
   );
 }

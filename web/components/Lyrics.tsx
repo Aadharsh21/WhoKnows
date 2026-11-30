@@ -202,7 +202,7 @@ export default function Lyrics({ recording, scenario, mine: own }: { recording: 
       />
       <div className={s.inner}>
         <div className={s.side}>
-          <h2 id="night-title" className={s.title}>
+          <h2 id="night-title" className={s.title} data-reveal="">
             {mine ? "Your night," : "The whole night,"}
             <span className={s.push}>line by line</span>
           </h2>

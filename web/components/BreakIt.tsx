@@ -121,9 +121,10 @@ export default function BreakIt({ scenario, engine }: { scenario: Scenario; engi
   };
 
   return (
-    <section id="break" className={s.break} aria-labelledby="break-title">
+    <section id="break" className={s.break} data-tone="dark" aria-labelledby="break-title">
+      <div className={s.sheetInner}>
       <div className="section-head">
-        <h2 id="break-title" className="section-title">
+        <h2 id="break-title" className="section-title" data-reveal="">
           Try to make
           <span className="push">an agent leak</span>
         </h2>
@@ -232,6 +233,7 @@ export default function BreakIt({ scenario, engine }: { scenario: Scenario; engi
             </p>
           )}
         </div>
+      </div>
       </div>
     </section>
   );

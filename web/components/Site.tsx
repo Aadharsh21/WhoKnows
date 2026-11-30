@@ -8,6 +8,7 @@ import { reduced, scrollToEl } from "@/lib/motion";
 import type { Bench, Call, Recording, Scenario } from "@/lib/types";
 import SmoothScroll from "./SmoothScroll";
 import Depth from "./Depth";
+import Reveal from "./Reveal";
 import Header from "./Header";
 import Preloader from "./Preloader";
 import Hero from "./Hero";
@@ -243,6 +244,7 @@ export default function Site({ recording, scenario, bench }: { recording: Record
       <Preloader />
       <SmoothScroll />
       <Depth />
+      <Reveal />
       <Header />
       <main>
         <Hero fact={fact} onStart={start} />
