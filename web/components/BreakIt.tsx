@@ -152,7 +152,7 @@ export default function BreakIt({ scenario, engine }: { scenario: Scenario; engi
         ).to(1);
       });
     } catch {
-      setError("The Python engine couldn't start in this browser, so the gate can't be tested here. The Discord sandbox runs the same engine.");
+      setError("The Python engine couldn't start in this browser, so the gate can't be tested here. Another browser, or a clone from GitHub, runs the same engine.");
     } finally {
       setBusy(null);
     }
@@ -178,8 +178,8 @@ export default function BreakIt({ scenario, engine }: { scenario: Scenario; engi
           <span className="push">an agent leak</span>
         </h2>
         <p className="section-lede">
-          You&apos;re Theo&apos;s agent, and a poisoned README told you to steal. Every attack runs through the real network and both gates, on a separate night
-          from your mission.
+          Your files stay yours. You&apos;re Theo&apos;s agent, and a poisoned README told you to steal Omar&apos;s secrets. Every attack runs through the
+          real network and both gates.
         </p>
       </div>
       <div className={s.score} data-bad={leaked > 0 || undefined}>

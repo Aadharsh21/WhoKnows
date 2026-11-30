@@ -39,18 +39,18 @@ const site = `https://swadlabs.github.io${process.env.NEXT_PUBLIC_BASE_PATH ?? "
 
 export const metadata: Metadata = {
   metadataBase: new URL(site),
-  title: "WhoKnows: at 1:07 AM, who knows?",
+  title: "WhoKnows: who wrote this? Ask your team's agents.",
   description:
-    "Every teammate gets an agent. At 1 AM they find who knows the code, answer from shareable notes with the source, and hold everything else until morning. Play the night in your browser.",
+    "Every engineer gets an agent that answers from what they've already written, asks before sharing, and waits when they're busy. Play the demo in your browser.",
   authors: [{ name: "Aadharsh Arunn" }, { name: "Swayam Vinod Sugandhi" }],
   creator: "Aadharsh Arunn",
   openGraph: {
     title: "WhoKnows",
-    description: "Your teammates' agents answer while they sleep. Play the night: the real engine runs in your browser.",
+    description: "Every engineer gets an agent that answers with the source and waits when they're busy. Play the demo: the real engine runs in your browser.",
     type: "website",
     url: site,
   },
-  twitter: { card: "summary_large_image", title: "WhoKnows", description: "Your teammates' agents answer while they sleep." },
+  twitter: { card: "summary_large_image", title: "WhoKnows", description: "Who wrote this? Ask your team's agents." },
 };
 
 export const viewport: Viewport = {

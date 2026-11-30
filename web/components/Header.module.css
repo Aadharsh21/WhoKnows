@@ -121,3 +121,51 @@
     flex-direction: column;
   }
 }
+
+/* The one always-visible way to get WhoKnows (plan 9.2): a hairline pill beside Menu, drawn in the header's ink. */
+.right {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.get {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color var(--t-hover) ease,
+    color var(--t-hover) ease,
+    transform 150ms var(--ease-out);
+}
+.get:active {
+  transform: scale(0.97);
+  transition-duration: var(--t-press);
+}
+@media (hover: hover) and (pointer: fine) {
+  .header:not([data-ink="dark"]) .get:hover {
+    background: var(--field-ink);
+    color: var(--ground);
+  }
+  .header[data-ink="dark"] .get:hover {
+    background: var(--night-ink);
+    color: var(--night);
+  }
+}
+@media (max-width: 400px) {
+  .right {
+    gap: 12px;
+  }
+  .get {
+    padding: 0 12px;
+  }
+}
+.get[hidden] {
+  display: none;
+}

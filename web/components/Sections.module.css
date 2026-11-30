@@ -1,0 +1,205 @@
+/* The paper sections after the demo: What it does, Get WhoKnows, Questions. Same rhythm as the numbers. */
+.section {
+  position: relative;
+  background: var(--ground);
+  color: var(--ink);
+  scroll-margin-top: 64px;
+}
+.inner {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 120px var(--gutter);
+}
+.kick {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--ink-dim);
+}
+
+/* What it does: six numbered lines in a 3 by 2 grid, each on a hairline */
+.items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 32px;
+}
+.items li {
+  display: grid;
+  gap: 12px;
+  padding: 20px 0 32px;
+  border-top: 1px solid var(--line);
+  font-size: clamp(1.125rem, 1.6vw, 1.5rem);
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.index {
+  font-family: var(--font-clock);
+  font-size: 0.875rem;
+  letter-spacing: 0;
+  color: var(--ink-faint);
+}
+
+/* Get WhoKnows: three ways, hairlines between, not cards */
+.ways {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--line-strong);
+}
+.way {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  min-width: 0;
+  padding: 24px 32px 32px 0;
+}
+.way + .way {
+  padding-left: 32px;
+  border-left: 1px solid var(--line);
+}
+.wayLine {
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  max-width: 26ch;
+}
+.small {
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--ink-dim);
+  max-width: 40ch;
+}
+.command {
+  position: relative;
+  width: 100%;
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--paper-ink);
+}
+.command pre {
+  margin: 0;
+  padding: 14px 14px 4px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* one command per line behind a prompt; a long one wraps under itself, not under the prompt */
+.cmdLine {
+  display: block;
+  padding-left: 1.4em;
+  text-indent: -1.4em;
+}
+.cmdLine::before {
+  content: "$ ";
+  color: var(--paper-dim);
+  user-select: none;
+}
+.cmdBar {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 8px 8px;
+}
+.copy {
+  min-width: 56px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid rgb(242 241 237 / 0.3);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  transition:
+    border-color var(--t-hover) ease,
+    transform 150ms var(--ease-out);
+}
+.copy:active {
+  transform: scale(0.97);
+  transition-duration: var(--t-press);
+}
+@media (hover: hover) and (pointer: fine) {
+  .copy:hover {
+    border-color: var(--paper-ink);
+  }
+}
+.linkRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  margin-top: 48px;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+}
+
+/* Questions: folded answers on hairlines */
+.faq {
+  max-width: 880px;
+  border-top: 1px solid var(--line-strong);
+}
+.faq details {
+  border-bottom: 1px solid var(--line);
+}
+.faq summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 56px;
+  align-items: center;
+  padding: 12px 0;
+  font-size: 1.125rem;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  cursor: pointer;
+  list-style: none;
+}
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+.faq summary::after {
+  content: "+";
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 1.25rem;
+  transition: transform var(--t-ui) var(--ease-move);
+}
+.faq details[open] summary::after {
+  transform: rotate(45deg);
+}
+.faq details p {
+  max-width: 62ch;
+  padding: 0 0 20px;
+  color: var(--ink-dim);
+  line-height: 1.55;
+}
+
+@media (max-width: 900px) {
+  .items {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ways {
+    grid-template-columns: 1fr;
+  }
+  .way,
+  .way + .way {
+    padding: 24px 0 32px;
+    border-left: 0;
+  }
+  .way + .way {
+    border-top: 1px solid var(--line);
+  }
+}
+@media (max-width: 560px) {
+  .inner {
+    padding: 96px var(--gutter);
+  }
+  .items {
+    grid-template-columns: 1fr;
+  }
+}

@@ -7,9 +7,9 @@ import type { Bench } from "@/lib/types";
 import s from "./Numbers.module.css";
 
 const ARMS = [
-  { id: "group_chat", name: "Group chat" },
-  { id: "best_guess", name: "Message your best guess" },
-  { id: "whoknows", name: "WhoKnows" },
+  { id: "group_chat", name: "Post in #eng-help" },
+  { id: "best_guess", name: "DM your best guess" },
+  { id: "whoknows", name: "Ask WhoKnows" },
 ] as const;
 
 /** Scroll depth of each block (9.2.5, beat 4): group chat left at 0.3, best guess right at -0.2, WhoKnows left at 0.15. */
@@ -194,8 +194,8 @@ export default function Numbers({ bench }: { bench: Bench }) {
           </tbody>
         </table>
         <p className={s.honest}>
-          WhoKnows isn&apos;t perfect: in {n(a.whoknows.fallbacks)} of {n(m.questions)} questions the agents couldn&apos;t find who knew, and the asker fell back to the
-          group chat, night pings included.
+          WhoKnows isn&apos;t perfect: in {n(a.whoknows.fallbacks)} of {n(m.questions)} questions the agents couldn&apos;t find who knew, and the asker fell back to
+          asking the whole team.
         </p>
       </div>
 

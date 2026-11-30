@@ -288,3 +288,15 @@
     display: none;
   }
 }
+
+/* Line 1 sets the headline size: as large as the poster wants, but never wider than the screen, whatever the
+   question (--chars is its length; a Bebas Neue capital averages about --em-per-char of the size). */
+.title {
+  --em-per-char: 0.42;
+  font-size: min(clamp(4.5rem, 14vw, 15rem), calc((100vw - 2 * var(--gutter)) / (var(--chars, 12) * var(--em-per-char))));
+}
+@media (max-width: 560px) {
+  .title {
+    font-size: min(clamp(3.5rem, 19vw, 6rem), calc((100vw - 2 * var(--gutter)) / (var(--chars, 12) * var(--em-per-char))));
+  }
+}

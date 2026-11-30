@@ -1,0 +1,48 @@
+.page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 40px var(--gutter) 120px;
+  background: var(--ground);
+  color: var(--ink);
+}
+.mark {
+  font-family: var(--font-ui);
+  font-weight: 700;
+  font-size: 1.375rem;
+  letter-spacing: -0.055em;
+  text-decoration: none;
+}
+.mark span {
+  letter-spacing: 0;
+}
+.title {
+  margin-top: 96px;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(3.25rem, 8.4vw, 6rem);
+  line-height: 0.9;
+  text-transform: uppercase;
+}
+.date {
+  margin-top: 12px;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--ink-dim);
+}
+.page h2 {
+  margin-top: 48px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line-strong);
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.page p {
+  margin-top: 12px;
+  line-height: 1.6;
+}
+.back {
+  margin-top: 64px;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+}
