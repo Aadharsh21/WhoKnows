@@ -58,7 +58,14 @@ class Live:
     QUIET = 20 * 60   # seconds of silence before the night starts over for whoever comes next
     BUSY = 10 * 60    # someone who wrote this recently is still playing
 
-    def __init__(self, ai=None):
+    def __init__(self, ai=None, journal=None):
+        """journal (a store.Journal) keeps the night across restarts: it's replayed here and added to as people play."""
+        self.journal = journal
+        self.tape = None
+        if journal is not None and ai is not None:
+            from .store import Tape  # not imported up top: the browser build has no sqlite3
+            ai = self.tape = Tape(ai)
+        self._replaying = False
         self.ai = ai
         self.understand = Understander(ai)
         self.seats: dict[str, object] = {}
@@ -66,6 +73,8 @@ class Live:
         self.out: list[Out] = []
         self._qid = 0  # never restarts, so a button left over from an earlier night can't answer this one's question
         self.reset()
+        if journal is not None:
+            self.replay()
 
     # ------------------------------------------------------------ setup
 
@@ -172,7 +181,14 @@ class Live:
                             diffs=item.extra.get("diffs")))
 
     def answer(self, user, qid: str, value: str, now: float | None = None) -> str:
-        self.last_seen[user] = time.time() if now is None else now
+        now = time.time() if now is None else now
+        self._tape_start()
+        result = self._answer(user, qid, value, now)
+        self._remember("answer", user, {"qid": qid, "value": value}, now)
+        return result
+
+    def _answer(self, user, qid: str, value: str, now: float) -> str:
+        self.last_seen[user] = now
         person, item = self.pending.get(qid, (None, None))
         if item is None:
             return "That question has expired."
@@ -226,13 +242,46 @@ class Live:
     def handle(self, user, text: str, now: float | None = None) -> str | None:
         """What someone typed in a DM. Returns the bot's direct reply, if any; everything else goes to out."""
         now = time.time() if now is None else now
+        self._tape_start()
         note = self._start_over_if_quiet(now)
+        if note and self.journal is not None and not self._replaying:
+            self.journal.clear()  # everything before a fresh night is gone, so a replay can start here
         others = [u for u, t in self.last_seen.items() if u != user and now - t < self.BUSY]
         self.last_seen[user] = now
         reply = self._handle(user, text, others_playing=bool(others))
+        self._remember("say", user, {"text": text}, now)
         if note:
             return note + ("\n\n" + reply if reply else "")
         return reply
+
+    # ------------------------------------------------------ the journal
+
+    def _tape_start(self) -> None:
+        if self.tape is not None and not self._replaying:
+            self.tape.start()
+
+    def _remember(self, kind: str, user, args: dict, now: float) -> None:
+        if self.journal is not None and not self._replaying:
+            self.journal.write(kind, user, args, now, self.tape.recorded if self.tape else None)
+
+    def replay(self) -> int:
+        """Play the journal back into this night. Nothing it produces is sent again. Returns how many events."""
+        events = self.journal.events()
+        self._replaying = True
+        try:
+            for e in events:
+                if self.tape is not None:
+                    self.tape.start(playback=e["tape"])
+                if e["kind"] == "say":
+                    self.handle(e["user"], e["args"]["text"], now=e["at"])
+                elif e["kind"] == "answer":
+                    self.answer(e["user"], e["args"]["qid"], e["args"]["value"], now=e["at"])
+        finally:
+            self._replaying = False
+            if self.tape is not None:
+                self.tape.start()
+        self.out = []  # people already saw all of this before the restart
+        return len(events)
 
     def _start_over_if_quiet(self, now: float) -> str | None:
         """A public server gets visitors hours apart. Give each new one a fresh night instead of the last one's."""

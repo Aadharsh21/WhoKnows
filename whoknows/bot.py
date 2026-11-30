@@ -13,7 +13,7 @@ nobody takes are played by simulated teammates. Three channels show the rest:
 
 Optional: ANTHROPIC_API_KEY lets agents understand free-form messages and draft
 changes the demo has no recipe for. WHOKNOWS_GUILD_ID picks the server when the
-bot is in more than one.
+bot is in more than one. WHOKNOWS_DB (a file path) keeps the night across restarts.
 """
 
 from __future__ import annotations
@@ -24,6 +24,7 @@ import sys
 
 import discord
 
+from . import clock
 from .live import Live, Out
 
 CHANNELS = ("backchannel", "team-board", "teammates")
@@ -86,6 +87,9 @@ class WhoKnowsBot(discord.Client):
                     print(f"No #{name} channel and no permission to create it; skipping it.", file=sys.stderr)
                     continue
             self.channels_by_name[name] = channel
+        # Buttons sent before a restart still work: the journal brought their questions back, so listen again.
+        for qid, (person, item) in self.live.pending.items():
+            self.add_view(Choices(self, qid, list(item.options)))
         print(f"WhoKnows is live in {guild.name}. DM the bot and say: seat nina")
 
     async def on_message(self, message: discord.Message):
@@ -164,8 +168,15 @@ def main() -> int:
         except ImportError:
             print("ANTHROPIC_API_KEY is set but the anthropic package isn't installed; using rules only.",
                   file=sys.stderr)
+    journal = None
+    if os.environ.get("WHOKNOWS_DB"):
+        from .store import Journal
+        journal = Journal(os.environ["WHOKNOWS_DB"])
+    live = Live(ai=ai, journal=journal)
+    if journal is not None:
+        print(f"Kept the night from {os.environ['WHOKNOWS_DB']}: it's {clock.fmt(live.net.t)} in the demo.")
     guild = os.environ.get("WHOKNOWS_GUILD_ID")
-    WhoKnowsBot(Live(ai=ai), guild_id=int(guild) if guild else None).run(token)
+    WhoKnowsBot(live, guild_id=int(guild) if guild else None).run(token)
     return 0
 
 

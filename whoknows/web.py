@@ -192,7 +192,7 @@ def mission() -> dict:
 
 
 # The browser gets the engine, never the Discord client.
-LEAVE_OUT = {"bot.py"}
+LEAVE_OUT = {"bot.py", "store.py"}  # Discord and SQLite: neither exists in the browser
 ZIP_TIME = (2026, 1, 1, 0, 0, 0)  # fixed, so the zip is the same bytes on every build
 
 
