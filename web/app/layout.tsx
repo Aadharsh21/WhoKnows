@@ -8,7 +8,8 @@ const geistMono = localFont({
   variable: "--font-geist-mono",
   weight: "300 600",
   display: "swap",
-  preload: false,
+  // the headline's face: preloaded, so the first screen paints in it
+  preload: true,
 });
 const serif = localFont({
   src: [
@@ -16,6 +17,8 @@ const serif = localFont({
   ],
   variable: "--font-serif",
   display: "swap",
+  // only people's messages use it, further down the page
+  preload: false,
 });
 const departure = localFont({
   src: "./fonts/DepartureMono-Regular.woff2",

@@ -486,7 +486,14 @@ html[data-under="dark"] .grain {
 }
 .wordmark canvas {
   position: absolute;
+  width: 0;
+  height: 0;
   pointer-events: none;
+  /* hidden until it has been sized and drawn, so it never counts as a layout shift */
+  visibility: hidden;
+}
+.wordmark[data-drawn] canvas {
+  visibility: visible;
 }
 .wordmark[data-drawn] > [data-wm-text] {
   color: transparent;

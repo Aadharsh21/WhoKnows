@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 import { useGSAP } from "@gsap/react";
-import { gsap, ScrollTrigger, SplitText, reduced, scrollToEl } from "@/lib/motion";
+import { gsap, ScrollTrigger, scrollToEl } from "@/lib/motion";
 import { move, reveal, T } from "@/lib/ease";
 import FieldWindow from "./FieldWindow";
 import Wordmark, { type WordmarkHandle } from "./Wordmark";
@@ -38,15 +38,19 @@ export default function Hero({ fact, onStart }: { fact: { chat: string; whoknows
         // Entrance, once (plan 9.2.5, beat 1): each line rises out of its mask, line 2 90ms after line 1
         // because it sits further right; the hairlines draw down; the arrow's stroke draws; the copy fades in.
         // Scroll depth and cursor lean are attributes read by <Depth />, so nothing here runs on scroll.
-        const one = SplitText.create("[data-line='1']", { type: "lines", mask: "lines", aria: "none" });
-        const two = SplitText.create("[data-line='2']", { type: "lines", mask: "lines", aria: "none" });
+        // The lines rise inside their own masks: the inner spans are in the prerendered HTML, so the headline counts
+        // as painted from the first frame (no new elements, which would push LCP to after hydration).
         const preloading = document.documentElement.classList.contains("preloading");
+        // Without the opening, only play the entrance if the page came up quickly; on a slow phone the headline has
+        // already been readable for a while, and hiding it to replay would be worse than no entrance.
+        const fresh = preloading || performance.now() < 1200;
         const tl = gsap.timeline({ paused: preloading, delay: preloading ? 0 : 0.1 });
         // With the opening running, the entrance starts as its paper lifts (or at its failsafe).
         const lift = () => tl.play();
         if (preloading) window.addEventListener("wk:lift", lift, { once: true });
-        tl.from(one.lines, { yPercent: 105, duration: T.reveal, ease: reveal }, 0)
-          .from(two.lines, { yPercent: 105, duration: T.reveal, ease: reveal }, 0.09)
+        if (fresh) tl.from("[data-line='1'] [data-line-inner]", { yPercent: 105, duration: T.reveal, ease: reveal }, 0)
+          .from("[data-line='2'] [data-line-inner]", { yPercent: 105, duration: T.reveal, ease: reveal }, 0.09);
+        if (fresh) tl
           .from("[data-hair-line]", { scaleY: 0, transformOrigin: "top", duration: 0.6, stagger: 0.04, ease: reveal }, 0.15)
           .from("[data-hair-label]", { yPercent: 100, opacity: 0, duration: 0.6, stagger: 0.04, ease: reveal }, 0.3)
           .from("[data-plus]", { scale: 0.6, opacity: 0, duration: 0.3, stagger: { each: 0.03, from: "random" }, ease: reveal }, 0.35)
@@ -131,8 +135,6 @@ export default function Hero({ fact, onStart }: { fact: { chat: string; whoknows
           tio.disconnect();
           window.removeEventListener("wk:lift", lift);
           tl.kill();
-          one.revert();
-          two.revert();
           ScrollTrigger.getAll().forEach((t) => t.trigger === root.current && t.kill());
         };
       });
@@ -177,10 +179,10 @@ export default function Hero({ fact, onStart }: { fact: { chat: string; whoknows
 
       <h1 id="hero-title" className={s.title}>
         <span className={s.line1} data-line="1" data-depth="0.12">
-          At 1:07 AM,
+          <span data-line-inner="">At 1:07 AM,</span>
         </span>
         <span className={s.line2} data-line="2" data-depth="0.2">
-          who knows?
+          <span data-line-inner="">who knows?</span>
         </span>
       </h1>
 

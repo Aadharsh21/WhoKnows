@@ -71,6 +71,13 @@
 .line2 {
   position: absolute;
   white-space: nowrap;
+  /* each line is its own mask for the entrance, with a little room for descenders */
+  overflow: clip;
+  overflow-clip-margin: 0.12em;
+}
+.line1 > span,
+.line2 > span {
+  display: inline-block;
 }
 .line1 {
   left: var(--gutter);
