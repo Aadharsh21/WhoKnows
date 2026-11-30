@@ -38,8 +38,8 @@ export default function Hero({ fact, onStart }: { fact: { chat: string; whoknows
         // Entrance, once (plan 9.2.5, beat 1): each line rises out of its mask, line 2 90ms after line 1
         // because it sits further right; the hairlines draw down; the arrow's stroke draws; the copy fades in.
         // Scroll depth and cursor lean are attributes read by <Depth />, so nothing here runs on scroll.
-        const one = SplitText.create("[data-line='1']", { type: "lines", mask: "lines" });
-        const two = SplitText.create("[data-line='2']", { type: "lines", mask: "lines" });
+        const one = SplitText.create("[data-line='1']", { type: "lines", mask: "lines", aria: "none" });
+        const two = SplitText.create("[data-line='2']", { type: "lines", mask: "lines", aria: "none" });
         const preloading = document.documentElement.classList.contains("preloading");
         const tl = gsap.timeline({ paused: preloading, delay: preloading ? 0 : 0.1 });
         // With the opening running, the entrance starts as its paper lifts (or at its failsafe).

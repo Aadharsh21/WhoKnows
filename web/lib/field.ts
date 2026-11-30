@@ -79,6 +79,14 @@ class Renderer {
     canvas.setAttribute("aria-hidden", "true");
     const gl = canvas.getContext("webgl", { antialias: false, alpha: true, premultipliedAlpha: true, powerPreference: "low-power" });
     if (!gl) return null;
+    // A software renderer draws this full-screen shader at about 15 fps: keep the CSS stand-ins there instead.
+    // (?field=force keeps it on, for checking the field in a headless browser.)
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    const name = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+    if (/swiftshader|llvmpipe|software|basic render/i.test(name) && !/[?&]field=force\b/.test(location.search)) {
+      gl.getExtension("WEBGL_lose_context")?.loseContext();
+      return null;
+    }
     try {
       return new Renderer(canvas, gl);
     } catch {

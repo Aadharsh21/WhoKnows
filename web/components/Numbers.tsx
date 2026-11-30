@@ -143,12 +143,14 @@ export default function Numbers({ bench }: { bench: Bench }) {
         })}
       </figure>
 
-      <div className={s.tableWrap}>
+      <div className={s.tableWrap} tabIndex={0} role="region" aria-label="The three ways of asking, measured">
         <table className={s.table}>
           <caption className="sr-only">The same three ways of asking, measured</caption>
           <thead>
             <tr>
-              <th scope="col" />
+              <th scope="col">
+                <span className="sr-only">Measure</span>
+              </th>
               {ARMS.map((arm) => (
                 <th key={arm.id} scope="col" data-us={arm.id === "whoknows" || undefined}>
                   {arm.name}

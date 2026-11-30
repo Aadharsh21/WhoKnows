@@ -227,7 +227,7 @@ li[data-done] .check {
 }
 .empty {
   margin: auto;
-  color: var(--ink-faint);
+  color: var(--ink-dim);
   font-size: 0.8125rem;
 }
 
@@ -485,7 +485,7 @@ span.option[data-chosen] {
 .lockSub {
   margin-top: 4px;
   font-size: 0.75rem;
-  color: var(--night-dim);
+  color: #c2c4c3;
 }
 .heldStack {
   margin-top: auto;

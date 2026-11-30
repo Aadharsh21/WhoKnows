@@ -13,7 +13,6 @@ const geistMono = localFont({
 const serif = localFont({
   src: [
     { path: "./fonts/InstrumentSerif-Regular.woff2", style: "normal", weight: "400" },
-    { path: "./fonts/InstrumentSerif-Italic.woff2", style: "italic", weight: "400" },
   ],
   variable: "--font-serif",
   display: "swap",

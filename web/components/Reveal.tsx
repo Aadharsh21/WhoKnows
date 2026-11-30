@@ -18,7 +18,7 @@ export default function Reveal() {
       raf = 0;
       document.querySelectorAll<HTMLElement>("[data-reveal]").forEach((el) => {
         if (el.getBoundingClientRect().top < innerHeight * 0.8) return; // already on screen: leave it be
-        const split = SplitText.create(el, { type: "lines", mask: "lines" });
+        const split = SplitText.create(el, { type: "lines", mask: "lines", aria: "none" });
         const lede = el.closest(".section-head")?.querySelector<HTMLElement>(".section-lede");
         gsap.set(split.lines, { yPercent: 100 });
         if (lede) gsap.set(lede, { opacity: 0 });

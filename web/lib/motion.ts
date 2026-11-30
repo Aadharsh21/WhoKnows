@@ -4,12 +4,11 @@
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { SplitText } from "gsap/SplitText";
-import { Flip } from "gsap/Flip";
-import { MotionPathPlugin } from "gsap/MotionPathPlugin";
 import type Lenis from "lenis";
 
 if (typeof window !== "undefined") {
-  gsap.registerPlugin(ScrollTrigger, SplitText, Flip, MotionPathPlugin);
+  // Only the plugins in use: each one is bytes on the first load.
+  gsap.registerPlugin(ScrollTrigger, SplitText);
 }
 
 let lenis: Lenis | null = null;
@@ -41,4 +40,4 @@ export function scrollToEl(el: Element | string, opts: { offset?: number; durati
   }
 }
 
-export { gsap, ScrollTrigger, SplitText, Flip };
+export { gsap, ScrollTrigger, SplitText };
