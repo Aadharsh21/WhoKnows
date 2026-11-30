@@ -1,0 +1,195 @@
+/* Seam C's stage: behind the held frame is the night, so when the frame steps back its rounded edge reads. */
+.numbers {
+  position: relative;
+  background: var(--night);
+  scroll-margin-top: 64px;
+}
+.frame {
+  --veil: 0;
+  position: sticky;
+  background: var(--ground);
+  overflow: hidden;
+  isolation: isolate;
+}
+.hold {
+  /* the 30vh the frame holds still for; sticky can't travel into its parent's padding, so it's an element */
+  height: 30vh;
+}
+.veil {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: #000;
+  opacity: var(--veil);
+  pointer-events: none;
+}
+.inner {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 120px var(--gutter);
+}
+
+/* the three blocks, staggered left, right, left */
+.chart {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  row-gap: 24px;
+  column-gap: 24px;
+}
+.block {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 28px 0;
+  border-top: 1px solid var(--line-strong);
+  outline: none;
+  transition: opacity var(--t-ui) var(--ease-move);
+}
+.block[data-i="0"] {
+  grid-column: 1 / span 6;
+}
+.block[data-i="1"] {
+  grid-column: 7 / span 6;
+  margin-top: 140px;
+}
+.block[data-i="2"] {
+  grid-column: 2 / span 6;
+  margin-top: -40px;
+}
+.block[data-dim] {
+  opacity: 0.4;
+}
+.block:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 6px;
+  border-radius: 4px;
+}
+.blockName {
+  font-family: var(--font-ui);
+  font-weight: 650;
+  font-size: clamp(1.75rem, 3.2vw, 3rem);
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+.blockValue {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  color: var(--ink-dim);
+}
+.blockValue .num {
+  font-family: var(--font-clock);
+  font-size: 1.375rem;
+  color: var(--ink);
+  margin-right: 4px;
+}
+.people {
+  display: grid;
+  grid-template-columns: repeat(10, 22px);
+  gap: 8px;
+  min-height: 22px;
+}
+.people i {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--pop);
+}
+.people i[data-part] {
+  background: linear-gradient(90deg, var(--pop) calc(var(--part) * 100%), var(--surface-3) 0);
+}
+.tip {
+  position: absolute;
+  right: 0;
+  top: 18px;
+  z-index: 2;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--paper-ink);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.tableWrap {
+  margin-top: 64px;
+  overflow-x: auto;
+}
+.table {
+  width: 100%;
+  min-width: 620px;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+.table th,
+.table td {
+  padding: 14px 12px;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+}
+.table th:first-child {
+  text-align: left;
+  font-weight: 400;
+  color: var(--ink-dim);
+  width: 40%;
+}
+.table thead th {
+  font-weight: 500;
+  font-size: 0.8125rem;
+  color: var(--ink-dim);
+}
+.table td {
+  font-family: var(--font-clock);
+  font-size: 1.125rem;
+  color: var(--ink-dim);
+}
+.table [data-us] {
+  color: var(--ink);
+}
+.honest {
+  margin-top: 16px;
+  max-width: 70ch;
+  font-size: 0.875rem;
+  color: var(--ink-dim);
+}
+
+.how {
+  margin-top: 32px;
+  max-width: 80ch;
+  font-size: 0.875rem;
+  color: var(--ink-dim);
+}
+.how summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 500;
+  color: var(--ink);
+}
+.how ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 8px;
+}
+
+@media (max-width: 760px) {
+  .inner {
+    padding: 80px var(--gutter);
+  }
+  .block[data-i] {
+    grid-column: 1 / -1;
+    margin-top: 0;
+  }
+  .people {
+    grid-template-columns: repeat(10, 16px);
+    gap: 6px;
+  }
+  .people i {
+    width: 16px;
+    height: 16px;
+  }
+}

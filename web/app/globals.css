@@ -1,0 +1,610 @@
+/* Hallmark · v2.0.0 · theme: custom, brief-pinned (the "We're the Saint" poster: grainy iridescent field, mono display, hairline nav) · genre: modern-minimal · signature: the real engine playing the night, the morning arriving as the rainbow
+   critique: the mission, the night wall and the gate game carry engine text verbatim (straight quotes, long paths); that is product content, not copy.
+   waive 58: the phones and the night wall render the product's own messages from the engine; marketing copy stays under 80 words a screen.
+   waive 49: the attack deck buttons are two-line cards (title + route) by design. */
+
+:root {
+  /* the poster's field */
+  --g-blue: #6cc4f4;
+  --g-green: #8ee09c;
+  --g-yellow: #ffd86a;
+  --g-orange: #ff8a4a;
+  --g-red: #ff5e5b;
+  --field-ink: #101010;
+
+  /* paper and ink */
+  --ground: #f2f1ed;
+  --surface: #ffffff;
+  --surface-2: #e9e8e3;
+  --surface-3: #dcdbd5;
+  --ink: #0f0f0f;
+  --ink-dim: #4a4a47;
+  --ink-faint: #6f6e69;
+  --line: rgb(15 15 15 / 0.14);
+  --line-strong: rgb(15 15 15 / 0.3);
+  --paper: #0f0f0f;
+  --paper-ink: #f2f1ed;
+  --paper-dim: #a9a8a2;
+
+  /* a person's attention being spent: the hottest band of the field */
+  --pop: #ff4a1c;
+  --pop-ink: #c2310b;
+  --on-pop: #160500;
+
+  /* the night stage */
+  --night: #0d0e0f;
+  --night-2: #17191a;
+  --night-3: #222527;
+  --night-4: #2e3133;
+  --night-ink: #edede9;
+  --night-dim: #a2a4a3;
+  --night-faint: #8a8d8d;
+  --night-line: rgb(237 237 233 / 0.12);
+  --night-line-strong: rgb(237 237 233 / 0.24);
+
+  --font-ui: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", monospace;
+  --font-person: var(--font-serif), ui-serif, Georgia, serif;
+  --font-agent: var(--font-mono);
+  --font-clock: var(--font-departure), var(--font-mono);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+  /* The motion tokens (plan 9.2.4), mirrored in lib/ease.ts. Closing takes about half of opening. */
+  --ease-reveal: cubic-bezier(0.215, 0.61, 0.355, 1);
+  --ease-move: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-exit: cubic-bezier(0.7, 0, 0.84, 0);
+  --t-press: 100ms;
+  --t-hover: 150ms;
+  --t-ui: 300ms;
+  --t-wipe: 700ms;
+  --t-reveal: 800ms;
+  --t-big: 1200ms;
+
+  --r-tile: 6px;
+  --r-bubble: 14px;
+  --r-card: 24px;
+  --r-phone: 36px;
+
+  --inset: 12px;
+  --gutter: clamp(16px, 3.4vw, 48px);
+  --max: 1320px;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground: #0b0b0b;
+    --surface: #151515;
+    --surface-2: #1d1d1d;
+    --surface-3: #2a2a2a;
+    --ink: #efeeea;
+    --ink-dim: #b4b3ae;
+    --ink-faint: #8c8b86;
+    --line: rgb(239 238 234 / 0.14);
+    --line-strong: rgb(239 238 234 / 0.3);
+    --paper: #efeeea;
+    --paper-ink: #0f0f0f;
+    --paper-dim: #5a5a56;
+    --pop-ink: #ff6a42;
+    color-scheme: dark;
+  }
+}
+
+/* Registered so they can be tweened: the mission's tokens cross from night to morning during the second half of
+   the sunrise instead of jumping (Mission.module.css sets the transition). */
+@property --ink {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #0f0f0f;
+}
+@property --ink-dim {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #4a4a47;
+}
+@property --ink-faint {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #6f6e69;
+}
+@property --surface {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ffffff;
+}
+@property --line {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: rgb(15 15 15 / 0.14);
+}
+@property --line-strong {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: rgb(15 15 15 / 0.3);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  overflow-x: clip;
+  background: var(--ground);
+  color: var(--ink);
+  -webkit-text-size-adjust: 100%;
+  -webkit-font-smoothing: antialiased;
+  scrollbar-color: var(--surface-3) var(--ground);
+}
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+body {
+  overflow-x: clip;
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 1rem;
+  line-height: 1.5;
+  background: var(--ground);
+  color: var(--ink);
+}
+
+::selection {
+  background: var(--ink);
+  color: var(--ground);
+}
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+input,
+textarea,
+select,
+button {
+  font: inherit;
+  color: inherit;
+}
+input,
+textarea {
+  caret-color: var(--pop);
+}
+button {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+a {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 400;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+.skip {
+  position: fixed;
+  left: 16px;
+  top: -60px;
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--ground);
+  text-decoration: none;
+  transition: top 160ms var(--ease-out);
+}
+.skip:focus-visible {
+  top: 16px;
+}
+
+/* The field (lib/field.ts): one fixed WebGL canvas behind the page, seen through windows that sections mark.
+   Each window's own background is its stand-in without WebGL; once the field is live it goes transparent,
+   and so do the grounds it would otherwise hide behind (the body's paper stays on the page root). */
+.field-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+}
+.field-window {
+  position: absolute;
+  inset: 0;
+}
+.field-hero {
+  background:
+    radial-gradient(60% 80% at 85% 20%, var(--g-red) 0%, transparent 60%),
+    radial-gradient(55% 70% at 15% 85%, var(--g-blue) 0%, transparent 65%),
+    linear-gradient(118deg, var(--g-blue) 0%, var(--g-green) 22%, var(--g-yellow) 42%, var(--g-orange) 60%, var(--g-red) 76%, var(--g-yellow) 100%);
+}
+.field-night {
+  background: var(--night);
+}
+.field-glow {
+  background: transparent;
+}
+html.field-live body,
+html.field-live .field-window {
+  background: transparent;
+}
+
+/* Buttons: one family. Primary is solid ink.
+   On hover a pill fills in two layers 300ms apart, rising from the bottom (selectedbase's buttons):
+   ::before is a tint of the label colour, ::after the full fill. Presses scale to 0.97 (100ms in, 150ms out). */
+.pill {
+  --pill-fill: var(--ground);
+  --pill-fill-ink: var(--ink);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    transform 150ms var(--ease-out),
+    border-color var(--t-hover) ease,
+    color var(--t-ui) var(--ease-move);
+}
+.pill::before,
+.pill::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  transform: translateY(101%);
+  transition: transform 500ms var(--ease-move);
+  pointer-events: none;
+}
+.pill::before {
+  background: color-mix(in oklab, var(--pill-fill) 35%, transparent);
+}
+.pill::after {
+  background: var(--pill-fill);
+  transition-delay: 0ms;
+}
+.pill:active:not(:disabled) {
+  transform: scale(0.97);
+  transition-duration: var(--t-press);
+}
+.pill-primary {
+  --pill-fill: color-mix(in oklab, var(--ground) 12%, var(--ink));
+  --pill-fill-ink: var(--ground);
+  background: var(--ink);
+  color: var(--ground);
+}
+.pill-ghost {
+  --pill-fill: var(--ink);
+  --pill-fill-ink: var(--ground);
+  background: transparent;
+  border-color: var(--line-strong);
+}
+.pill-small {
+  min-height: 36px;
+  padding: 0 16px;
+  font-size: 0.8125rem;
+}
+@media (hover: hover) and (pointer: fine) {
+  .pill:hover:not(:disabled) {
+    color: var(--pill-fill-ink);
+  }
+  .pill:hover:not(:disabled)::before {
+    transform: translateY(0);
+  }
+  .pill:hover:not(:disabled)::after {
+    transform: translateY(0);
+    transition-delay: var(--t-ui);
+  }
+  .pill-ghost:hover:not(:disabled) {
+    border-color: var(--ink);
+  }
+}
+.pill:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* Text links: the underline draws left to right on hover and leaves to the right. */
+.link {
+  position: relative;
+  text-decoration: none;
+  background: linear-gradient(currentColor, currentColor) 100% 100% / 100% 1px no-repeat;
+  transition: background-size 500ms var(--ease-move);
+}
+.link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 500ms var(--ease-move);
+}
+.link-bare {
+  background: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .link:hover {
+    background-size: 0 1px;
+  }
+  .link:hover::after {
+    transform: scaleX(1);
+    transform-origin: left;
+    transition-delay: 150ms;
+  }
+}
+
+/* Section heads: big mono, set like the poster, a hairline above. */
+.section-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px 48px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line-strong);
+  margin-bottom: 48px;
+}
+.section-title {
+  grid-column: 1 / -1;
+  font-family: var(--font-mono);
+  font-size: clamp(2.25rem, 5.6vw, 5.25rem);
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+  font-weight: 400;
+}
+.section-title .push {
+  display: block;
+  padding-left: clamp(0px, 22vw, 380px);
+}
+.section-lede {
+  grid-column: 2;
+  max-width: 52ch;
+  color: var(--ink-dim);
+  font-size: 1.0625rem;
+}
+.label {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--ink-dim);
+}
+
+@media (max-width: 760px) {
+  .section-head {
+    grid-template-columns: 1fr;
+  }
+  .section-lede {
+    grid-column: 1;
+  }
+  .section-title .push {
+    padding-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Film grain over everything, like the paper the reference is printed on.
+   The noise is a mask over a flat colour, so the same grain reads on paper (ink specks) and on the night
+   (light specks). It jitters every 200ms in two steps, transform only, like selectedbase's; still for reduced motion. */
+.grain {
+  position: fixed;
+  inset: -50%;
+  z-index: 70;
+  pointer-events: none;
+  background: var(--ink);
+  opacity: 0.05;
+  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1.4 -0.2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>") 0 0 / 160px 160px;
+  mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1.4 -0.2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>") 0 0 / 160px 160px;
+  animation: grain 200ms steps(2) infinite;
+  transition: opacity 500ms var(--ease-move), background-color 500ms var(--ease-move);
+}
+html[data-under="dark"] .grain {
+  background: var(--night-ink);
+  opacity: 0.09;
+}
+@keyframes grain {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-37px, 23px, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .grain {
+    animation: none;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .grain {
+    opacity: 0.06;
+  }
+}
+
+/* "whoknows.": one wordmark everywhere (components/Wordmark.tsx). The DOM text stays for screen readers and as
+   the fallback; once the canvas has drawn it, the text goes transparent but keeps its box. */
+.wordmark {
+  position: relative;
+  display: inline-block;
+  font-family: var(--font-ui);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.055em;
+  white-space: nowrap;
+}
+.wordmark canvas {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  /* hidden until it has been sized and drawn, so it never counts as a layout shift */
+  visibility: hidden;
+}
+.wordmark[data-drawn] canvas {
+  visibility: visible;
+}
+.wordmark[data-drawn] > [data-wm-text] {
+  color: transparent;
+}
+
+/* The opening (Preloader.tsx). Only drawn when scripts run (html.js), so the page never hides without them.
+   It sits above the header and under the grain, so the paper is grainy like the reference. */
+.preloader {
+  display: none;
+}
+.js.preloading .preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  display: block;
+}
+.preloader-paper {
+  position: absolute;
+  inset: 0;
+  /* a hair short of opaque, like the asleep lock screen: an opaque layer lets Chrome cull the field canvas
+     behind the page over the wrong area while the paper lifts */
+  background: color-mix(in srgb, var(--ground) 99.5%, transparent);
+  color: var(--ink);
+}
+.preloader-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1;
+  opacity: 0.12;
+  vector-effect: non-scaling-stroke;
+}
+.preloader-lines path {
+  stroke-dasharray: 6 10;
+  animation: preloader-drift 1.6s linear infinite;
+}
+.preloader-lines path:nth-child(2) {
+  animation-duration: 2.1s;
+  animation-direction: reverse;
+}
+@keyframes preloader-drift {
+  to {
+    stroke-dashoffset: -64;
+  }
+}
+.preloader-clock {
+  position: absolute;
+  left: var(--gutter);
+  bottom: 28px;
+  font-family: var(--font-clock);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+.preloader .wordmark:not([data-drawn]) > [data-wm-text] {
+  /* the opening's mark starts scattered, so its crisp text never flashes before the canvas draws */
+  opacity: 0;
+}
+.preloader-mark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  color: var(--ink);
+  font-size: clamp(3.5rem, 11vw, 10rem);
+}
+
+/* The ring cursor (RingCursor.tsx): decoration over the real cursor, pointer: fine only. */
+.ring-cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 90;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid #fff;
+  border-radius: 50%;
+  mix-blend-mode: difference;
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    width var(--t-ui) var(--ease-move),
+    height var(--t-ui) var(--ease-move),
+    margin var(--t-ui) var(--ease-move),
+    opacity var(--t-hover) ease;
+}
+.ring-cursor[data-on] {
+  opacity: 1;
+}
+.ring-cursor[data-big] {
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+}
+.ring-cursor span {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: #fff;
+  opacity: 0;
+  transition: opacity var(--t-hover) ease;
+}
+.ring-cursor[data-big] span {
+  opacity: 1;
+}
+@media not ((hover: hover) and (pointer: fine)) {
+  .ring-cursor {
+    display: none;
+  }
+}

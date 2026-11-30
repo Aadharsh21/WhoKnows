@@ -1,0 +1,123 @@
+.footer {
+  background: var(--night);
+  color: var(--night-ink);
+  padding: 112px 0 28px;
+  overflow: hidden;
+}
+.top {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 48px;
+}
+.kick {
+  margin-bottom: 14px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--night-dim);
+}
+.about p:last-child {
+  max-width: 40ch;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.cols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+.cols a {
+  display: block;
+  width: fit-content;
+  font-size: clamp(1.25rem, 2vw, 1.75rem);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  line-height: 1.25;
+  text-decoration: none;
+  transition: opacity var(--t-hover) ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .cols:hover a {
+    opacity: 0.45;
+  }
+  .cols a:hover {
+    opacity: 1;
+  }
+}
+
+.marquee {
+  margin-top: 96px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.track {
+  display: inline-flex;
+  will-change: transform;
+}
+.track a {
+  padding-right: 0.6em;
+  font-size: clamp(3rem, 7vw, 6.5rem);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1.05;
+  text-decoration: none;
+  transition: color 200ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  /* not pop: pop means a person's attention, never a hover */
+  .track a:hover {
+    color: var(--night-dim);
+  }
+}
+@keyframes roll {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.mark {
+  margin-top: 64px;
+  padding: 0 var(--gutter);
+  font-size: clamp(5rem, 24vw, 24rem);
+  color: var(--night-3);
+  user-select: none;
+}
+.mark :global(.wordmark) {
+  line-height: 0.78;
+  letter-spacing: -0.075em;
+}
+.bottom {
+  max-width: 1320px;
+  margin: 28px auto 0;
+  padding: 0 var(--gutter);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 24px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--night-dim);
+}
+@media (max-width: 760px) {
+  .top {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .track {
+    animation: none;
+  }
+}
+
+.demo {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.demoClock {
+  font-family: var(--font-clock);
+  font-size: 1.25rem;
+  color: var(--night-ink);
+}

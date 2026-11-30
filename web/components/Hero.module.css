@@ -1,0 +1,290 @@
+.hero {
+  position: relative;
+  height: max(100svh, 720px);
+  overflow: hidden;
+  isolation: isolate;
+  color: var(--field-ink);
+}
+.field {
+  position: absolute;
+  /* a little past every edge, so the cursor lean and the scroll depth never show a seam */
+  inset: -4% -16px;
+  z-index: -1;
+}
+
+/* The ticker: a slow line of the night's own phrases. */
+.ticker {
+  position: absolute;
+  top: 78px;
+  left: 0;
+  right: 0;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 0.9375rem;
+  white-space: nowrap;
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+}
+.tickerTrack {
+  display: inline-flex;
+  animation: tick 40s linear infinite;
+}
+.ticker:hover .tickerTrack,
+.ticker[data-off] .tickerTrack {
+  animation-play-state: paused;
+}
+.tick {
+  padding-right: 3.2em;
+}
+@keyframes tick {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.plus {
+  position: absolute;
+  top: 132px;
+  right: var(--gutter);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2px 18px;
+  font-family: var(--font-mono);
+  font-size: 1.375rem;
+  line-height: 1;
+}
+.plus span {
+  display: inline-block;
+}
+
+.title {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-size: clamp(3rem, 9.2vw, 9.5rem);
+  line-height: 0.9;
+  letter-spacing: -0.045em;
+  text-transform: uppercase;
+}
+.line1,
+.line2 {
+  position: absolute;
+  white-space: nowrap;
+  /* each line is its own mask for the entrance, with a little room for descenders */
+  overflow: clip;
+  overflow-clip-margin: 0.12em;
+}
+.line1 > span,
+.line2 > span {
+  display: inline-block;
+}
+.line1 {
+  left: var(--gutter);
+  top: 23%;
+}
+.line2 {
+  right: var(--gutter);
+  top: 41%;
+}
+
+/* Hairline nav: labels hang on lines that run to the bottom edge, set at two heights. */
+.hairlines {
+  position: absolute;
+  left: var(--gutter);
+  right: 30%;
+  top: 60%;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.hair {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  text-decoration: none;
+  min-height: 44px;
+}
+.hair:nth-child(even) {
+  padding-top: 12%;
+}
+.hairLabel {
+  display: inline-block;
+  padding: 0 10px 6px 14px;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  /* `translate`, not `transform`: GSAP owns transform for the entrance */
+  transition: translate var(--t-ui) var(--ease-out);
+}
+.hairLine {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 1px;
+  background: currentColor;
+  top: 0;
+}
+.hair:nth-child(even) .hairLine {
+  top: 12%;
+}
+@media (hover: hover) and (pointer: fine) {
+  .hair:hover .hairLabel {
+    translate: 6px 0;
+  }
+}
+
+.action {
+  position: absolute;
+  right: var(--gutter);
+  top: 60%;
+  width: min(300px, 30%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 18px;
+  text-align: right;
+}
+.sub {
+  font-family: var(--font-mono);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+.arrow {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  text-decoration: none;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+}
+.arrow svg {
+  width: clamp(72px, 7vw, 104px);
+  height: auto;
+  overflow: visible;
+  transition: transform 300ms var(--ease-out);
+}
+.arrow path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 4.5;
+  stroke-linecap: square;
+  stroke-dasharray: 260;
+  stroke-dashoffset: 0;
+}
+
+.arrow span {
+  white-space: nowrap;
+  border-bottom: 1px solid currentColor;
+  padding-bottom: 2px;
+}
+.arrow:active svg {
+  transform: translate(3px, -3px) scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .arrow:hover svg {
+    transform: translate(6px, -6px);
+  }
+}
+.fact {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.4;
+}
+
+.wordmark {
+  position: absolute;
+  right: var(--gutter);
+  bottom: 20px;
+  font-size: 1.5rem;
+}
+
+@media (max-width: 900px) {
+  .hairlines {
+    right: var(--gutter);
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    top: 74%;
+  }
+  .hairLabel {
+    font-size: 0.75rem;
+    padding-left: 8px;
+    padding-right: 4px;
+  }
+  .action {
+    top: 52%;
+    width: auto;
+    left: var(--gutter);
+    align-items: flex-start;
+    text-align: left;
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+  .fact {
+    display: none;
+  }
+  .sub {
+    max-width: 22ch;
+  }
+  .line1 {
+    top: 25%;
+  }
+  .line2 {
+    top: 36%;
+  }
+  .wordmark {
+    font-size: 1.125rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .title {
+    font-size: clamp(2.6rem, 13vw, 4rem);
+  }
+  .line1 {
+    top: 22%;
+  }
+  .line2 {
+    top: 32%;
+  }
+  .plus {
+    top: 118px;
+    font-size: 1rem;
+    gap: 0 10px;
+  }
+  .hairlines {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    top: 68%;
+  }
+  .hair:nth-child(n + 4) {
+    display: none;
+  }
+  .action {
+    top: 47%;
+  }
+  .arrow svg {
+    width: 64px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tickerTrack {
+    animation: none;
+  }
+}
+
+/* Seam A: the night disc. Above everything in the hero, scaled from 0 by the scroll (Hero.tsx). */
+.disc {
+  position: absolute;
+  z-index: 5;
+  border-radius: 50%;
+  background: var(--night);
+  transform: scale(0);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .disc {
+    display: none;
+  }
+}

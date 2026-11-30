@@ -1,10 +1,13 @@
 name: site
 
-# Anything pushed to main under site/ goes live: site/ is copied to the gh-pages branch, which GitHub Pages serves.
+# Builds what GitHub Pages serves and puts it on the gh-pages branch:
+#   /           the current site (site/), unchanged until the cutover
+#   /next/      the new website (web/), built as a static export, for preview
+# One job assembles both, because publishing replaces the whole branch.
 on:
   push:
     branches: [main]
-    paths: ["site/**"]
+    paths: ["site/**", "web/**", "whoknows/**", ".github/workflows/site.yml"]
   workflow_dispatch:
 
 permissions:
@@ -19,9 +22,35 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
-          fetch-depth: 0
-      - name: Copy site/ to the gh-pages branch
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Build the new website for /next/
+        working-directory: web
+        env:
+          NEXT_PUBLIC_BASE_PATH: /WhoKnows/next
         run: |
-          git subtree split --prefix site -b site-only
-          git push -f origin site-only:gh-pages
+          npm ci
+          npm run build
+      - name: Assemble the current site at the root and the new one under /next/
+        run: |
+          rm -rf staging
+          mkdir -p staging/next
+          cp -r site/. staging/
+          cp -r web/out/. staging/next/
+          # Next.js serves its files from _next/; without this file GitHub Pages' Jekyll step would drop them.
+          touch staging/.nojekyll
+      - name: Publish to the gh-pages branch
+        working-directory: staging
+        run: |
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Publish ${GITHUB_SHA::7}: site/ at the root, web/ at /next/"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" gh-pages
