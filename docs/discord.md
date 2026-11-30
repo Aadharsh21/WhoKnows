@@ -44,4 +44,4 @@ Everyone on the server shares one night. If nobody writes for 20 minutes, the ni
 >
 > Watch #backchannel to see every message between the agents, and anything a gate blocked. Seats nobody takes are played by simulated teammates. The night starts over by itself after 20 quiet minutes.
 >
-> Play the whole night on the site: https://aadharsh21.github.io/WhoKnows/
+> Play the whole night on the site: https://swadlabs.github.io/WhoKnows/next/

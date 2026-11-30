@@ -5,7 +5,7 @@ import { gsap, reduced, scrollToEl } from "@/lib/motion";
 import { exit, move, reveal, T } from "@/lib/ease";
 import s from "./Header.module.css";
 
-export const REPO = "https://github.com/Aadharsh21/WhoKnows";
+export const REPO = "https://github.com/swadlabs/WhoKnows";
 export const DISCORD = "https://discord.gg/NdTDPptqSs";
 export const VIDEO = "https://youtu.be/fG9bHwREPaI";
 

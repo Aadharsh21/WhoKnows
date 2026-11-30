@@ -277,7 +277,7 @@ export default function BreakIt({ scenario, engine }: { scenario: Scenario; engi
           {leaked > 0 && (
             <p className={s.report}>
               You found a gap. Please{" "}
-              <a className="link" href="https://github.com/Aadharsh21/WhoKnows/issues/new?title=Gate%20gap%20found%20on%20the%20site" target="_blank" rel="noreferrer">
+              <a className="link" href="https://github.com/swadlabs/WhoKnows/issues/new?title=Gate%20gap%20found%20on%20the%20site" target="_blank" rel="noreferrer">
                 open an issue
               </a>{" "}
               with the message you sent (never real secrets).
