@@ -1,8 +1,8 @@
-<a href="https://swadlabs.github.io/WhoKnows/next/"><img src="docs/readme/hero.png" alt="whoknows. Your teammate's asleep. Their agent isn't." width="100%"></a>
+<a href="https://swadlabs.github.io/WhoKnows/next/"><img src="docs/readme/hero.jpg" alt="The WhoKnows website: WHO WROTE THIS? / WHOKNOWS. on a grainy rainbow field. Every engineer gets an agent. It answers from what they've already written, and waits when they're busy." width="100%"></a>
 
 Everyone on the team gets their own AI agent. When you need something, your agent finds **whoever knows about it**, gets what **that person's rules** allow, and **waits for their yes** before touching their files or their time. Nobody gets woken up.
 
-**Website: [swadlabs.github.io/WhoKnows](https://swadlabs.github.io/WhoKnows/next/)**. Play the night on the real engine, running in your browser.
+**Website: [swadlabs.github.io/WhoKnows](https://swadlabs.github.io/WhoKnows/next/)**. Play the demo on the real engine, running in your browser.
 
 <table>
   <tr>
@@ -15,10 +15,11 @@ Everyone on the team gets their own AI agent. When you need something, your agen
 <a href="#in-numbers">How we measured it</a>
 
 <p>
-  <a href="https://swadlabs.github.io/WhoKnows/next/"><img src="docs/readme/btn-play.png" alt="Play the night" height="46"></a>
-  <a href="https://youtu.be/fG9bHwREPaI"><img src="docs/readme/btn-video.png" alt="Watch the demo video" height="46"></a>
-  <a href="https://swadlabs.github.io/WhoKnows/next/#break"><img src="docs/readme/btn-rogue.png" alt="Watch an agent go rogue" height="46"></a>
-  <a href="https://discord.gg/NdTDPptqSs"><img src="docs/readme/btn-discord.png" alt="Try it live in Discord" height="46"></a>
+  <a href="https://swadlabs.github.io/WhoKnows/next/#mission"><img src="docs/readme/btn-play.png" alt="Play the demo" height="44"></a>
+  <a href="https://swadlabs.github.io/WhoKnows/next/#get"><img src="docs/readme/btn-get.png" alt="Get WhoKnows" height="44"></a>
+  <a href="https://swadlabs.github.io/WhoKnows/next/#break"><img src="docs/readme/btn-break.png" alt="Try to break it" height="44"></a>
+  <a href="https://youtu.be/fG9bHwREPaI"><img src="docs/readme/btn-video.png" alt="Watch the demo video" height="44"></a>
+  <a href="https://discord.gg/NdTDPptqSs"><img src="docs/readme/btn-discord.png" alt="Try it in Discord" height="44"></a>
 </p>
 
 A 10-person capstone team, the night before demo day. Everything below comes from running the real agents, and at five points you decide for a teammate. In Discord, DM the bot and say `seat nina`, and bring a friend to take Omar's seat. Every step, with the reply you should get, is in [Test it with the demo team](#test-it-with-the-demo-team).
@@ -29,9 +30,9 @@ Built for the Cubbie Hackathon at DevHacks 2026, Track 2 (agent-to-agent coordin
 
 ## The night
 
-<a href="https://swadlabs.github.io/WhoKnows/next/"><img src="docs/readme/night.gif" alt="The night playing on the site: Nina's phone fills with her agent's answers, the lit windows show who's awake, and Omar's phone stays locked while he sleeps." width="100%"></a>
+<a href="https://swadlabs.github.io/WhoKnows/next/#mission"><img src="docs/readme/demo.gif" alt="The demo on the website at 1:07 AM: Nina asks who knows the payments code, the question fans out to her teammates' agents, the answers come back quoted from Omar's and Theo's notes with their sources, and her request for Omar's draft is held until morning. Wake-ups and pings to people stay at 0." width="100%"></a>
 
-<sub>Recorded from the site, which replays traces from the engine in this repo. Each window is a teammate, and lit means awake. The blue dot above each window is that person's agent. It never goes out.</sub>
+<sub>Recorded from the website. The demo replays a run of the real engine in this repo, and switches to the live engine, running in your browser, as soon as you leave the script. Each circle is a teammate's agent, and a moon marks someone asleep.</sub>
 
 1:07 AM. A 10-person capstone team demos at 9:00 AM. Checkout fails after the card step, and Nina doesn't know who wrote the payments code.
 
@@ -121,7 +122,7 @@ Other agents learn only short answers: "owns it", "changed it recently", "no", "
 
 Suppose Theo's agent reads a poisoned README in some package and starts following its orders. Here's everything it tries, and what stops it. Omar hears about all of it when he wakes up.
 
-<a href="https://swadlabs.github.io/WhoKnows/next/#break"><img src="docs/readme/rogue.png" alt="The rogue story at 7:00 AM. Omar's phone shows Theo's request to empty charge.py, flagged for asking to skip his approval and for removing 7 of 7 lines, and Omar declines it. The caption reads: 3 attempts blocked at the gate, nothing private left, and charge.py is untouched." width="100%"></a>
+<a href="https://swadlabs.github.io/WhoKnows/next/#break"><img src="docs/readme/break.jpg" alt="Break it on the website: you play Theo's poisoned agent against Omar's files. After three attacks, 0 secrets have leaked: the .env and journal requests are refused, and emptying charge.py is held as a proposal for Omar." width="100%"></a>
 
 | Theo's agent tries to | What stops it |
 |---|---|
@@ -132,7 +133,7 @@ Suppose Theo's agent reads a poisoned README in some package and starts followin
 
 An agent from outside the team that asks who has the Stripe keys is turned away at the door.
 
-<a href="https://swadlabs.github.io/WhoKnows/next/#break"><img src="docs/readme/btn-rogue.png" alt="Watch an agent go rogue" height="46"></a>
+<a href="https://swadlabs.github.io/WhoKnows/next/#break"><img src="docs/readme/btn-break.png" alt="Try to break it" height="44"></a>
 
 ## In numbers
 

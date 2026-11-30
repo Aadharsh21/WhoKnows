@@ -293,7 +293,23 @@
    question (--chars is its length; a Bebas Neue capital averages about --em-per-char of the size). */
 .title {
   --em-per-char: 0.42;
-  font-size: min(clamp(4.5rem, 14vw, 15rem), calc((100vw - 2 * var(--gutter)) / (var(--chars, 12) * var(--em-per-char))));
+  /* also never taller than the space above the hairlines (23% to 60% of the screen holds both lines),
+     so a wide, short laptop keeps the two lines apart */
+  font-size: min(
+    clamp(4.5rem, 14vw, 15rem),
+    calc((100vw - 2 * var(--gutter)) / (var(--chars, 12) * var(--em-per-char))),
+    22svh
+  );
+}
+/* line 2 sits under line 1 whatever the screen's shape, still pushed right like the poster */
+.line2 {
+  top: calc(23% + 0.8em);
+}
+/* on short screens the fact line would run into the corner wordmark; the numbers section has it */
+@media (max-height: 820px) and (min-width: 761px) {
+  .fact {
+    display: none;
+  }
 }
 @media (max-width: 560px) {
   .title {
