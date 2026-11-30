@@ -15,6 +15,9 @@ played by simulated teammates. Three channels in each server show the rest:
 Optional: ANTHROPIC_API_KEY lets agents understand free-form messages and draft
 changes the demo has no recipe for. WHOKNOWS_DB (a file path) keeps every
 team's night across restarts. WHOKNOWS_GUILD_ID limits the bot to one server.
+WHOKNOWS_TIME_ZONE (like America/Phoenix) runs every team on the real time of
+day instead of the demo's story time: people fall asleep and wake up on the
+real clock, and their morning summaries arrive on their own.
 Someone in more than one server with the bot picks their team in a DM:
 "team <server name>".
 """
@@ -27,6 +30,7 @@ import sys
 
 import discord
 
+from .clock import RealClock
 from .live import Out
 from .teams import Teams
 
@@ -69,6 +73,21 @@ class WhoKnowsBot(discord.Client):
         self.guild_id = guild_id
         self.channels: dict[str, dict[str, discord.TextChannel]] = {}  # team -> channel name -> channel
         self.locks: dict[str, asyncio.Lock] = {}  # one per team, so teams don't wait on each other
+
+    TICK = 30  # seconds between bringing real-time teams up to the minute
+
+    async def setup_hook(self):
+        if self.teams.real_time is not None:
+            self.loop.create_task(self._ticking())
+
+    async def _ticking(self):
+        while not self.is_closed():
+            for team in self.teams.loaded():
+                try:
+                    await self.call(team, "tick")
+                except Exception as e:  # one team's bad minute shouldn't stop the clock for the rest
+                    print(f"Couldn't move {team} to the current time: {e}", file=sys.stderr)
+            await asyncio.sleep(self.TICK)
 
     def _servers(self) -> list[discord.Guild]:
         return [g for g in self.guilds if not self.guild_id or g.id == self.guild_id]
@@ -215,8 +234,16 @@ def main() -> int:
         from .store import Journal
         journal = Journal(os.environ["WHOKNOWS_DB"])
         print(f"Keeping every team's night in {os.environ['WHOKNOWS_DB']}.")
+    real_time = None
+    if os.environ.get("WHOKNOWS_TIME_ZONE"):
+        try:
+            real_time = RealClock(os.environ["WHOKNOWS_TIME_ZONE"])
+        except Exception:
+            print(f"{os.environ['WHOKNOWS_TIME_ZONE']} isn't a time zone (try America/Phoenix).", file=sys.stderr)
+            return 1
+        print(f"Running on the real time in {real_time.zone}.")
     guild = os.environ.get("WHOKNOWS_GUILD_ID")
-    WhoKnowsBot(Teams(ai=ai, journal=journal), guild_id=int(guild) if guild else None).run(token)
+    WhoKnowsBot(Teams(ai=ai, journal=journal, real_time=real_time), guild_id=int(guild) if guild else None).run(token)
     return 0
 
 

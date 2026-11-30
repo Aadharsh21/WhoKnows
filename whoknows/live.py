@@ -58,9 +58,12 @@ class Live:
     QUIET = 20 * 60   # seconds of silence before the night starts over for whoever comes next
     BUSY = 10 * 60    # someone who wrote this recently is still playing
 
-    def __init__(self, ai=None, journal=None):
-        """journal (a store.Journal) keeps the night across restarts: it's replayed here and added to as people play."""
+    def __init__(self, ai=None, journal=None, real_time=None):
+        """journal (a store.Journal) keeps the night across restarts: it's replayed here and added to as people play.
+        real_time (a clock.RealClock) runs the team on the real time of day instead of the demo's story time."""
         self.journal = journal
+        self.real_time = real_time
+        self._now: float | None = None  # the wall time of what's being handled, so a replay starts nights the same
         self.tape = None
         if journal is not None and ai is not None:
             from .store import Tape  # not imported up top: the browser build has no sqlite3
@@ -72,9 +75,12 @@ class Live:
         self.last_seen: dict = {}  # user -> when they last wrote, so a shared night survives many visitors
         self.out: list[Out] = []
         self._qid = 0  # never restarts, so a button left over from an earlier night can't answer this one's question
+        earlier = journal.events() if journal is not None else []
+        self._replaying = bool(earlier)  # a night coming back gets its start from the journal, not from now
         self.reset()
+        self._replaying = False
         if journal is not None:
-            self.replay()
+            self.replay(earlier)
 
     # ------------------------------------------------------------ setup
 
@@ -86,8 +92,31 @@ class Live:
         self.pending: dict[str, tuple] = {}
         self.questions: dict[str, str] = {}  # each seat's last question, for "pass it on"
         self.net = build_network(root, network_cls=LiveNetwork, drafter=SmartDrafter(self.ai), live=self)
-        self.start = clock.parse(self.START)
+        if self.real_time is not None:
+            now = time.time() if self._now is None else self._now
+            self.start = self.real_time.minutes(now)
+            if self.journal is not None and not self._replaying:
+                self.journal.write("start", None, {}, now)
+        else:
+            self.start = clock.parse(self.START)
         self.net.start(self.start)
+
+    def tick(self, now: float | None = None) -> None:
+        """Bring a real-time team up to now: who fell asleep, who woke up, what was waiting for them."""
+        if self.real_time is None:
+            return
+        now = time.time() if now is None else now
+        self._tape_start()
+        before = len(self.net.steps)
+        self._catch_up(now)
+        if len(self.net.steps) > before:
+            self._remember("tick", None, {}, now)  # only ticks that changed something, so the journal stays short
+
+    def _catch_up(self, now: float) -> None:
+        if self.real_time is not None:
+            t = self.real_time.minutes(now)
+            if t > self.net.t:
+                self.net.advance_to(t)
 
     def is_real(self, person: str) -> bool:
         return person in self.seats
@@ -181,7 +210,8 @@ class Live:
                             diffs=item.extra.get("diffs")))
 
     def answer(self, user, qid: str, value: str, now: float | None = None) -> str:
-        now = time.time() if now is None else now
+        now = self._now = time.time() if now is None else now
+        self._catch_up(now)
         self._tape_start()
         result = self._answer(user, qid, value, now)
         self._remember("answer", user, {"qid": qid, "value": value}, now)
@@ -219,6 +249,8 @@ class Live:
                 f"and you're {state}. Your agent works for you from now on. Say help to see what you can ask it.")
 
     def move_clock(self, hhmm: str | None, user=None) -> str | None:
+        if self.real_time is not None:
+            return "This team runs on the real time, so the clock can't be moved."
         if not clock.valid(hhmm):
             return "That isn't a time on a clock. Try: skip to 7:00"
         t = clock.parse(hhmm)
@@ -241,7 +273,8 @@ class Live:
 
     def handle(self, user, text: str, now: float | None = None) -> str | None:
         """What someone typed in a DM. Returns the bot's direct reply, if any; everything else goes to out."""
-        now = time.time() if now is None else now
+        now = self._now = time.time() if now is None else now
+        self._catch_up(now)
         self._tape_start()
         note = self._start_over_if_quiet(now)
         if note and self.journal is not None and not self._replaying:
@@ -264,11 +297,14 @@ class Live:
         if self.journal is not None and not self._replaying:
             self.journal.write(kind, user, args, now, self.tape.recorded if self.tape else None)
 
-    def replay(self) -> int:
+    def replay(self, events: list | None = None) -> int:
         """Play the journal back into this night. Nothing it produces is sent again. Returns how many events."""
-        events = self.journal.events()
+        events = self.journal.events() if events is None else events
         self._replaying = True
         try:
+            if events and events[0]["kind"] == "start":
+                self._now = events[0]["at"]
+                self.reset()  # the night started when it really did, not when the bot came back
             for e in events:
                 if self.tape is not None:
                     self.tape.start(playback=e["tape"])
@@ -276,15 +312,22 @@ class Live:
                     self.handle(e["user"], e["args"]["text"], now=e["at"])
                 elif e["kind"] == "answer":
                     self.answer(e["user"], e["args"]["qid"], e["args"]["value"], now=e["at"])
+                elif e["kind"] == "tick":
+                    self._catch_up(e["at"])
         finally:
             self._replaying = False
+            self._now = None
             if self.tape is not None:
                 self.tape.start()
         self.out = []  # people already saw all of this before the restart
+        if self.real_time is not None:
+            self.tick()  # whatever happened while the bot was down (a 7:00 AM summary) still goes out
         return len(events)
 
     def _start_over_if_quiet(self, now: float) -> str | None:
         """A public server gets visitors hours apart. Give each new one a fresh night instead of the last one's."""
+        if self.real_time is not None:
+            return None  # a real team's day doesn't start over because nobody wrote for a while
         if not self.last_seen or now - max(self.last_seen.values()) < self.QUIET:
             return None
         self.seats.clear()

@@ -19,9 +19,10 @@ from .live import Live
 class Teams:
     KEEP = 32  # nights held in memory at once when there's a journal to bring the rest back
 
-    def __init__(self, ai=None, journal=None, keep: int | None = None, make=Live):
+    def __init__(self, ai=None, journal=None, keep: int | None = None, make=Live, real_time=None):
         self.ai = ai
         self.journal = journal
+        self.real_time = real_time  # a clock.RealClock: every team runs on the real time of day
         self.keep = keep or self.KEEP
         self.make = make
         self._nights: OrderedDict[str, Live] = OrderedDict()
@@ -34,7 +35,8 @@ class Teams:
             live = self._nights.get(team)
             if live is None:
                 journal = self.journal.for_team(team) if self.journal is not None else None
-                live = self._nights[team] = self.make(ai=self.ai, journal=journal)
+                extra = {"real_time": self.real_time} if self.real_time is not None else {}
+                live = self._nights[team] = self.make(ai=self.ai, journal=journal, **extra)
             self._nights.move_to_end(team)
             self._let_go()
             return live
