@@ -52,13 +52,14 @@ export default function Numbers({ bench }: { bench: Bench }) {
 
   return (
     <section id="numbers" ref={root} className={s.numbers} aria-labelledby="numbers-title">
-      <div className={s.head}>
+      <div className="section-head">
         <h2 id="numbers-title" className="section-title">
-          1,050 questions, three ways to ask
+          1,050 questions,
+          <span className="push">three ways to ask</span>
         </h2>
         <p className="section-lede">
-          A simulated {m.team}-person team over {m.weeks} weeks, averaged over {seeds} runs. The same questions go out three ways. Each dot is a
-          person whose phone lights up for one question.
+          A simulated {m.team}-person team over {m.weeks} weeks, averaged over {seeds} runs. The same questions go out three ways. Each dot is a person
+          whose phone lights up for one question.
         </p>
       </div>
 

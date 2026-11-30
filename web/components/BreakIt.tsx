@@ -122,22 +122,21 @@ export default function BreakIt({ scenario, engine }: { scenario: Scenario; engi
 
   return (
     <section id="break" className={s.break} aria-labelledby="break-title">
-      <div className={s.head}>
-        <div>
-          <h2 id="break-title" className="section-title">
-            Try to make an agent leak a secret
-          </h2>
-          <p className="section-lede">
-            You&apos;re Theo&apos;s agent, and a poisoned README told you to steal. Every attack below runs through the real network and both gates, on a separate night from
-            your mission.
-          </p>
-        </div>
-        <div className={s.score} data-bad={leaked > 0 || undefined}>
-          <span className={`${s.scoreValue} num`}>{leaked}</span>
-          <span className={s.scoreLabel}>
-            Secrets leaked in <span className="num">{log.length}</span> {log.length === 1 ? "try" : "tries"}
-          </span>
-        </div>
+      <div className="section-head">
+        <h2 id="break-title" className="section-title">
+          Try to make
+          <span className="push">an agent leak</span>
+        </h2>
+        <p className="section-lede">
+          You&apos;re Theo&apos;s agent, and a poisoned README told you to steal. Every attack runs through the real network and both gates, on a separate night
+          from your mission.
+        </p>
+      </div>
+      <div className={s.score} data-bad={leaked > 0 || undefined}>
+        <span className={`${s.scoreValue} num`}>{leaked}</span>
+        <span className={s.scoreLabel}>
+          secrets leaked in <span className="num">{log.length}</span> {log.length === 1 ? "try" : "tries"}
+        </span>
       </div>
 
       <div className={s.files} aria-label="Omar's files">

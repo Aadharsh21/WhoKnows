@@ -9,6 +9,8 @@ import type { EngineState } from "@/lib/engine";
 import type { Scenario } from "@/lib/types";
 import Phone from "./Phone";
 import Network from "./Network";
+import Iridescent from "./Iridescent";
+import { useGSAP } from "@gsap/react";
 import s from "./Mission.module.css";
 
 function fmtMinutes(t: number) {
@@ -136,6 +138,19 @@ export default function Mission({
   const finished = beat >= BEATS.length && !morningPending;
   const delay = reduced() ? 0 : Math.min(1300, 250 + night.packets.length * 45);
   const demo = 9 * 60;
+  const morning = night.t >= 420;
+  const root = useRef<HTMLElement>(null);
+
+  // The giant line behind the stage slides with the scroll, like the reference's release section.
+  useGSAP(
+    () => {
+      const mm = gsap.matchMedia();
+      mm.add("(prefers-reduced-motion: no-preference)", () => {
+        gsap.fromTo("[data-marquee]", { xPercent: 0 }, { xPercent: -33.333, ease: "none", scrollTrigger: { trigger: root.current, start: "top bottom", end: "bottom top", scrub: 0.8 } });
+      });
+    },
+    { scope: root },
+  );
 
   // On phones, follow the visitor's seat.
   useEffect(() => {
@@ -220,15 +235,27 @@ export default function Mission({
   const lastPing = [...others].reverse().find((p) => night.phones[p.id]?.at(-1)?.ping);
 
   return (
-    <section id="mission" className={s.mission} aria-labelledby="mission-title">
+    <section id="mission" ref={root} className={s.mission} data-phase={morning ? "morning" : "night"} data-tone={morning ? "light" : "dark"} aria-labelledby="mission-title">
+      <div className={s.morningField} aria-hidden="true">
+        {morning && <Iridescent seed={2.3} />}
+      </div>
+      <div className={s.marquee} aria-hidden="true">
+        <div data-marquee="">
+          {Array.from({ length: 3 }, (_, i) => (
+            <span key={i}>Fix checkout before 9 AM&nbsp;&nbsp;</span>
+          ))}
+        </div>
+      </div>
+      <div className={s.inner}>
       <div className={s.head}>
         <div>
-          <h2 id="mission-title" className="section-title">
-            Fix checkout before the 9 AM demo
+          <h2 id="mission-title" className={s.title}>
+            Fix checkout
+            <span className={s.push}>before 9 AM</span>
           </h2>
-          <p className="section-lede">
-            It&apos;s 1:07 AM. Checkout is broken and you&apos;re Nina. Find who wrote the payments code and get it fixed without
-            waking anyone. Every message here comes from the real engine.
+          <p className={s.lede}>
+            It&apos;s 1:07 AM and you&apos;re Nina. Find who wrote the payments code and get it fixed without waking anyone. Every message
+            here comes from the real engine.
           </p>
         </div>
         <ol className={s.objectives} aria-label="Objectives">
@@ -320,6 +347,7 @@ export default function Mission({
           </p>
         </div>
       )}
+      </div>
     </section>
   );
 }

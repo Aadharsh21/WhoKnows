@@ -4,28 +4,22 @@
   padding: 120px var(--gutter);
   scroll-margin-top: 64px;
 }
-.head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 32px;
-  margin-bottom: 40px;
-}
 .score {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  flex: none;
+  align-items: baseline;
+  gap: 14px;
+  margin: -16px 0 32px;
 }
 .scoreValue {
   font-family: var(--font-clock);
-  font-size: 4.125rem;
+  font-size: clamp(3.5rem, 7vw, 6rem);
   line-height: 1;
 }
 .score[data-bad] .scoreValue {
   color: var(--pop-ink);
 }
 .scoreLabel {
+  font-family: var(--font-mono);
   font-size: 0.875rem;
   color: var(--ink-dim);
 }
@@ -73,61 +67,62 @@
 
 .deck {
   margin: 0;
-  padding: 0;
+  padding: 0 0 64px;
   list-style: none;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: 0 20px;
+}
+.deck li:nth-child(3n + 2) {
+  transform: translateY(48px);
 }
 .card {
   width: 100%;
-  min-height: 112px;
+  min-height: 132px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 12px;
-  padding: 14px;
+  gap: 14px;
+  padding: 14px 0 22px;
   border: 0;
-  border-radius: var(--r-tile);
-  background: var(--surface-2);
+  border-top: 1px solid var(--line-strong);
+  background: transparent;
   text-align: left;
-  transition:
-    transform 160ms var(--ease-out),
-    background-color 160ms ease;
+  transition: opacity 160ms ease;
 }
-.card:active:not(:disabled) {
-  transform: scale(0.98);
+.card:active:not(:disabled) .cardTitle {
+  transform: translateX(3px) scale(0.99);
 }
 @media (hover: hover) and (pointer: fine) {
-  .card:hover:not(:disabled) {
-    transform: translateY(-2px);
-    background: var(--surface-3);
+  .card:hover:not(:disabled) .cardTitle {
+    transform: translateX(6px);
   }
 }
 .card:disabled {
   cursor: progress;
-  opacity: 0.55;
+  opacity: 0.5;
 }
 .card[data-busy] {
   opacity: 1;
-  background: var(--paper);
-  color: var(--paper-ink);
+}
+.card[data-busy] .cardTitle {
+  color: var(--pop-ink);
 }
 .cardTitle {
-  font-size: 0.9375rem;
-  font-weight: 500;
-  line-height: 1.25;
-  letter-spacing: -0.01em;
+  font-family: var(--font-ui);
+  font-weight: 650;
+  font-size: clamp(1.25rem, 1.9vw, 1.625rem);
+  line-height: 1.1;
+  letter-spacing: -0.035em;
+  transition: transform 240ms var(--ease-out), color 160ms ease;
 }
 .cardMeta {
+  font-family: var(--font-mono);
   font-size: 0.75rem;
   color: var(--ink-faint);
 }
-.card[data-busy] .cardMeta {
-  color: var(--paper-dim);
-}
 .cardMeta code {
-  font-family: var(--font-agent);
+  font-family: var(--font-mono);
 }
 
 .custom {
@@ -244,6 +239,12 @@
   .deck {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .deck li:nth-child(3n + 2) {
+    transform: none;
+  }
+  .deck li:nth-child(even) {
+    transform: translateY(32px);
+  }
 }
 @media (max-width: 860px) {
   .grid {
@@ -252,17 +253,13 @@
   .logBox {
     position: static;
   }
-  .head {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .score {
-    align-items: flex-start;
-  }
 }
 @media (max-width: 520px) {
   .deck {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr;
+  }
+  .deck li:nth-child(n) {
+    transform: none;
   }
   .selects {
     grid-template-columns: 1fr;

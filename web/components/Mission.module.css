@@ -1,16 +1,104 @@
 .mission {
+  /* The night: this section speaks in night tokens, and in paper tokens once morning comes. */
+  --ground: var(--night);
+  --surface: var(--night-2);
+  --surface-2: var(--night-3);
+  --surface-3: var(--night-4);
+  --ink: var(--night-ink);
+  --ink-dim: var(--night-dim);
+  --ink-faint: var(--night-faint);
+  --line: var(--night-line);
+  --line-strong: var(--night-line-strong);
+  --paper: var(--night-ink);
+  --paper-ink: var(--night);
+  --paper-dim: #5b5d5d;
+  --pop-ink: var(--pop);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--night);
+  color: var(--ink);
+  scroll-margin-top: 0;
+  transition: background-color 1.2s ease;
+}
+.mission[data-phase="morning"] {
+  --ground: #f4f3ef;
+  --surface: rgb(255 255 255 / 0.86);
+  --surface-2: #ecebe6;
+  --surface-3: #dedcd5;
+  --ink: #101010;
+  --ink-dim: #3f3f3c;
+  --ink-faint: #5e5d58;
+  --line: rgb(16 16 16 / 0.14);
+  --line-strong: rgb(16 16 16 / 0.3);
+  --paper: #101010;
+  --paper-ink: #f4f3ef;
+  --paper-dim: #a9a8a2;
+  --pop-ink: #b52b08;
+  background: #f4f3ef;
+}
+.morningField {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
+  transition: opacity 1.6s ease;
+}
+.mission[data-phase="morning"] .morningField {
+  opacity: 1;
+}
+.marquee {
+  position: absolute;
+  top: 120px;
+  left: 0;
+  z-index: -1;
+  white-space: nowrap;
+  pointer-events: none;
+  font-family: var(--font-ui);
+  font-weight: 700;
+  font-size: clamp(8rem, 22vw, 22rem);
+  line-height: 1;
+  letter-spacing: -0.06em;
+  color: var(--surface);
+  opacity: 0.9;
+}
+.mission[data-phase="morning"] .marquee {
+  color: rgb(255 255 255 / 0.28);
+}
+.marquee > div {
+  display: inline-block;
+  will-change: transform;
+}
+.inner {
   max-width: 1320px;
   margin: 0 auto;
-  padding: 120px var(--gutter) 96px;
-  scroll-margin-top: 64px;
+  padding: 128px var(--gutter) 96px;
 }
 
 .head {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
   gap: 48px;
   align-items: end;
-  margin-bottom: 40px;
+  margin-bottom: 48px;
+}
+.title {
+  font-family: var(--font-mono);
+  font-size: clamp(2.25rem, 5.4vw, 5rem);
+  line-height: 0.96;
+  letter-spacing: -0.045em;
+  text-transform: uppercase;
+  font-weight: 400;
+}
+.push {
+  display: block;
+  padding-left: clamp(0px, 12vw, 200px);
+}
+.lede {
+  margin-top: 20px;
+  max-width: 52ch;
+  color: var(--ink-dim);
+  font-size: 1rem;
 }
 
 .objectives {
@@ -359,8 +447,8 @@ span.option[data-chosen] {
   flex-direction: column;
   align-items: center;
   padding: 92px 18px 20px;
-  background: color-mix(in oklab, var(--q1) 94%, var(--q2));
-  color: var(--q2);
+  background: var(--night);
+  color: var(--night-ink);
   text-align: center;
 }
 .lockTime {
@@ -380,7 +468,7 @@ span.option[data-chosen] {
 .lockSub {
   margin-top: 4px;
   font-size: 0.75rem;
-  color: color-mix(in oklab, var(--q2) 55%, var(--q1));
+  color: var(--night-dim);
 }
 .heldStack {
   margin-top: auto;
@@ -394,7 +482,7 @@ span.option[data-chosen] {
   font-size: 0.6875rem;
   font-weight: 600;
   letter-spacing: 0.02em;
-  color: color-mix(in oklab, var(--q2) 55%, var(--q1));
+  color: var(--night-dim);
   padding: 0 4px 2px;
 }
 .heldItem {
@@ -403,7 +491,7 @@ span.option[data-chosen] {
   align-items: flex-start;
   padding: 10px 12px;
   border-radius: 12px;
-  background: color-mix(in oklab, var(--q1) 82%, var(--q2));
+  background: var(--night-3);
   font-size: 0.75rem;
   line-height: 1.4;
 }
@@ -743,8 +831,8 @@ span.option[data-chosen] {
 }
 
 @media (max-width: 760px) {
-  .mission {
-    padding-top: 80px;
+  .inner {
+    padding-top: 96px;
   }
   .objectives {
     grid-template-columns: 1fr;

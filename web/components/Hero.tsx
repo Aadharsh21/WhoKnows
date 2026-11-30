@@ -2,194 +2,169 @@
 
 import { useRef } from "react";
 import { useGSAP } from "@gsap/react";
-import { ArrowRight } from "lucide-react";
-import { gsap, SplitText, reduced } from "@/lib/motion";
-import type { Tile } from "@/lib/tiles";
-import TileView from "./Tile";
+import { gsap, ScrollTrigger, SplitText, reduced, scrollToEl } from "@/lib/motion";
+import Iridescent from "./Iridescent";
+import { REPO } from "./Header";
 import s from "./Hero.module.css";
 
-// Where each tile sits around the headline (left %, top %, width px, depth layer 1..3).
-// The center stays clear, as in the reference: a loose ring of evidence around one question.
-const PLACES: Record<Tile["kind"], { x: number; y: number; w: number; d: 1 | 2 | 3; m?: number }> = {
-  clock: { x: 1.52, y: 2.99, w: 150, d: 2, m: 1 },
-  person: { x: 17.12, y: 8.71, w: 178, d: 1, m: 2 },
-  agent: { x: 35.45, y: 0.75, w: 184, d: 3 },
-  asleep: { x: 53.64, y: 4.98, w: 128, d: 2, m: 3 },
-  quote: { x: 68.33, y: 1.49, w: 196, d: 1 },
-  conflict: { x: 86.36, y: 7.96, w: 170, d: 3 },
-  held: { x: 4.39, y: 32.59, w: 160, d: 3, m: 4 },
-  locked: { x: 1.06, y: 55.47, w: 140, d: 1 },
-  ping: { x: 82.73, y: 32.59, w: 172, d: 2, m: 5 },
-  diff: { x: 81.82, y: 55.22, w: 226, d: 3 },
-  bands: { x: 1.52, y: 77.86, w: 178, d: 2 },
-  receipt: { x: 19.85, y: 82.09, w: 204, d: 1, m: 6 },
-  routed: { x: 42.88, y: 87.81, w: 176, d: 3 },
-  approve: { x: 60.61, y: 82.34, w: 158, d: 2 },
-  slot: { x: 85.61, y: 80.85, w: 150, d: 1 },
-};
+const TICKER = [
+  "who knows the payments code?",
+  "nobody gets woken",
+  "every answer comes with its source",
+  "held until 7:00 am",
+  "sent only to the people it affects",
+  "the real engine, running in your browser",
+];
 
-export default function Hero({
-  tiles,
-  fact,
-  onStart,
-}: {
-  tiles: Tile[];
-  fact: { chat: string; whoknows: string };
-  onStart: (fromHero: HTMLElement | null) => void;
-}) {
+const HAIRLINES = [
+  { href: "#mission", label: "Play the night" },
+  { href: "#night", label: "Every message" },
+  { href: "#numbers", label: "The numbers" },
+  { href: "#break", label: "Break the gate" },
+  { href: REPO, label: "Source code", out: true },
+];
+
+export default function Hero({ fact, onStart }: { fact: { chat: string; whoknows: string }; onStart: () => void }) {
   const root = useRef<HTMLElement>(null);
+  const arrow = useRef<HTMLAnchorElement>(null);
 
   useGSAP(
     () => {
-      const el = root.current!;
-      const tileEls = gsap.utils.toArray<HTMLElement>("[data-tile]", el);
       const mm = gsap.matchMedia();
-
-      mm.add("(prefers-reduced-motion: reduce)", () => {
-        gsap.from([...tileEls, "[data-hero-copy] > *"], { opacity: 0, duration: 0.4, ease: "none" });
-      });
-
       mm.add("(prefers-reduced-motion: no-preference)", () => {
-        // Entrance, once: the headline rises out of its mask, then the night's pieces settle around it,
-        // nearest first, like a constellation coming into focus.
-        const split = SplitText.create("[data-hero-title]", { type: "lines", mask: "lines", linesClass: s.line });
-        const rect = el.getBoundingClientRect();
-        const cx = rect.width / 2;
-        const cy = rect.height / 2;
-        const byDistance = [...tileEls].sort((a, b) => {
-          const ra = a.getBoundingClientRect();
-          const rb = b.getBoundingClientRect();
-          const da = Math.hypot(ra.left + ra.width / 2 - rect.left - cx, ra.top + ra.height / 2 - rect.top - cy);
-          const db = Math.hypot(rb.left + rb.width / 2 - rect.left - cx, rb.top + rb.height / 2 - rect.top - cy);
-          return da - db;
-        });
-        const tl = gsap.timeline({ defaults: { ease: "expo.out" } });
-        tl.from("[data-hero-chip]", { y: 10, opacity: 0, duration: 0.6 }, 0)
-          .from(split.lines, { yPercent: 110, duration: 0.9, stagger: 0.08 }, 0.05)
-          .from("[data-hero-sub]", { y: 12, opacity: 0, duration: 0.7 }, 0.25)
-          .from("[data-hero-cta]", { y: 12, opacity: 0, duration: 0.7 }, 0.32)
-          .from(
-            byDistance.map((t) => t.querySelector("[data-drift]")),
-            { opacity: 0, scale: 0.96, y: 10, duration: 0.8, stagger: { each: 0.035, ease: "power1.in" } },
-            0.2,
-          );
+        const one = SplitText.create("[data-line='1']", { type: "chars", mask: "chars" });
+        const two = SplitText.create("[data-line='2']", { type: "chars", mask: "chars" });
+        const delay = document.documentElement.classList.contains("preloading") ? 1.15 : 0.1;
+        const tl = gsap.timeline({ delay, defaults: { ease: "expo.out" } });
+        tl.from(one.chars, { yPercent: 105, duration: 1.1, stagger: 0.03 }, 0)
+          .from(two.chars, { yPercent: 105, duration: 1.1, stagger: 0.03 }, 0.18)
+          .from("[data-hair-line]", { scaleY: 0, transformOrigin: "top", duration: 1.2, stagger: 0.07, ease: "expo.inOut" }, 0.2)
+          .from("[data-hair-label]", { y: 10, opacity: 0, duration: 0.8, stagger: 0.07 }, 0.5)
+          .from("[data-plus]", { scale: 0, opacity: 0, duration: 0.5, stagger: { each: 0.04, from: "random" }, ease: "back.out(2)" }, 0.6)
+          .from("[data-arrow-path]", { strokeDashoffset: 260, duration: 1.1, ease: "expo.inOut" }, 0.45)
+          .from("[data-hero-sub], [data-ticker], [data-hero-mark]", { opacity: 0, duration: 0.9, ease: "power2.out" }, 0.5);
 
-        // Idle: each tile drifts a few pixels on its own slow loop.
-        const drifts = tileEls.map((t, i) =>
-          gsap.to(t.querySelector("[data-drift]"), {
-            x: gsap.utils.random(-5, 5),
-            y: gsap.utils.random(-8, 8),
-            rotation: gsap.utils.random(-0.6, 0.6),
-            duration: gsap.utils.random(8, 14),
-            ease: "sine.inOut",
-            yoyo: true,
-            repeat: -1,
-            delay: 1.2 + (i % 5) * 0.4,
-          }),
-        );
-
-        // Pause the drift when the hero is off screen.
-        const io = new IntersectionObserver(([e]) => drifts.forEach((d) => (e.isIntersecting ? d.resume() : d.pause())));
-        io.observe(el);
-
+        // Depth: as the page scrolls away, the two lines and the field drift at different speeds.
+        const st = { trigger: root.current, start: "top top", end: "bottom top", scrub: 0.6 };
+        gsap.to("[data-line='1']", { yPercent: -60, ease: "none", scrollTrigger: st });
+        gsap.to("[data-line='2']", { yPercent: -25, ease: "none", scrollTrigger: st });
+        gsap.to("[data-field]", { yPercent: 18, scale: 1.08, ease: "none", scrollTrigger: st });
         return () => {
-          io.disconnect();
-          split.revert();
+          one.revert();
+          two.revert();
+          ScrollTrigger.getAll().forEach((t) => t.trigger === root.current && t.kill());
         };
-      });
-
-      // Depth: tiles on three layers lean away from the cursor (pointer devices only).
-      mm.add("(prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine)", () => {
-        const layers = [1, 2, 3].map((d) => {
-          const els = tileEls.filter((t) => t.dataset.depth === String(d)).map((t) => t.querySelector("[data-depth-layer]"));
-          return { d, x: gsap.quickTo(els, "x", { duration: 1.1, ease: "power3.out" }), y: gsap.quickTo(els, "y", { duration: 1.1, ease: "power3.out" }) };
-        });
-        const move = (e: PointerEvent) => {
-          const r = el.getBoundingClientRect();
-          const nx = (e.clientX - r.left) / r.width - 0.5;
-          const ny = (e.clientY - r.top) / r.height - 0.5;
-          layers.forEach(({ d, x, y }) => {
-            x(-nx * d * 4);
-            y(-ny * d * 4);
-          });
-        };
-        el.addEventListener("pointermove", move);
-        return () => el.removeEventListener("pointermove", move);
       });
     },
     { scope: root },
   );
 
-  const start = () => {
-    const el = root.current;
-    if (el && !reduced()) {
-      // The pieces of the night pour down into the stage below, nearest the button first.
-      const tileEls = gsap.utils.toArray<HTMLElement>("[data-tile]", el);
-      const r = el.getBoundingClientRect();
-      gsap.to(
-        tileEls.map((t) => t.querySelector("[data-drift]")),
-        {
-          y: (i, target: HTMLElement) => r.bottom - target.getBoundingClientRect().top + 80,
-          x: (i, target: HTMLElement) => (r.left + r.width / 2 - (target.getBoundingClientRect().left + target.offsetWidth / 2)) * 0.55,
-          scale: 0.7,
-          opacity: 0,
-          duration: 0.9,
-          ease: "power3.in",
-          stagger: { each: 0.025, from: "center" },
-          onComplete: () => {
-            gsap.set(tileEls.map((t) => t.querySelector("[data-drift]")), { clearProps: "opacity,scale,x,y" });
-            gsap.from(tileEls.map((t) => t.querySelector("[data-drift]")), { opacity: 0, duration: 0.6, delay: 0.6 });
-          },
-        },
-      );
+  const start = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const a = arrow.current;
+    const cover = document.querySelector<HTMLElement>("[data-cover]");
+    if (!a || !cover || reduced()) {
+      scrollToEl("#mission", { duration: 1 });
+      onStart();
+      return;
     }
-    onStart(el);
+    // Like a player growing out of its bar: night spreads from the arrow, the page moves under it, then it lifts.
+    const b = a.getBoundingClientRect();
+    const x = b.left + b.width / 2;
+    const y = b.top + b.height / 2;
+    const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    cover.hidden = false;
+    gsap
+      .timeline()
+      .fromTo(cover, { clipPath: `circle(0px at ${x}px ${y}px)`, opacity: 1 }, { clipPath: `circle(${r}px at ${x}px ${y}px)`, duration: 0.8, ease: "expo.inOut" })
+      .add(() => {
+        const target = document.getElementById("mission");
+        if (target) window.scrollTo({ top: target.getBoundingClientRect().top + scrollY, behavior: "instant" as ScrollBehavior });
+        onStart();
+      })
+      .to(cover, { opacity: 0, duration: 0.6, ease: "power2.out", delay: 0.05 })
+      .add(() => {
+        cover.hidden = true;
+      });
   };
 
   return (
-    <section ref={root} className={s.hero} aria-labelledby="hero-title">
-      <div className={s.field} aria-hidden="true">
-        {tiles.map((t) => {
-          const p = PLACES[t.kind];
-          return (
-            <div
-              key={t.kind}
-              data-tile=""
-              data-depth={p.d}
-              data-mobile={p.m ?? undefined}
-              className={s.place}
-              style={{ left: `${p.x}%`, top: `${p.y}%`, width: p.w, ["--m" as string]: p.m ?? 0 }}
-            >
-              <div data-depth-layer="">
-                <div data-drift="" className={s.drift}>
-                  <TileView tile={t} />
-                </div>
-              </div>
-            </div>
-          );
-        })}
+    <section id="top" ref={root} className={s.hero} aria-labelledby="hero-title">
+      <div className={s.field} data-field="">
+        <Iridescent />
       </div>
 
-      <div className={s.copy} data-hero-copy="">
-        <a href="#numbers" className={s.chip} data-hero-chip="">
-          <span>
-            Group chat: <span className="num">{fact.chat}</span> night pings. WhoKnows: <span className="num">{fact.whoknows}</span>.
-          </span>
-          <ArrowRight size={14} strokeWidth={1.75} aria-hidden="true" />
-        </a>
-        <h1 id="hero-title" className={s.title} data-hero-title="">
-          Your teammates&apos; agents <br className={s.br} />
-          answer while they sleep
-        </h1>
-        <p className={s.sub} data-hero-sub="">
-          Agents find who knows, quote the source, and hold everything until morning.
-        </p>
-        <div data-hero-cta="">
-          <button type="button" className={`pill pill-primary ${s.cta}`} onClick={start}>
-            Start the mission
-          </button>
+      <div className={s.ticker} data-ticker="" aria-hidden="true">
+        <div className={s.tickerTrack}>
+          {[0, 1].map((k) => (
+            <span key={k}>
+              {TICKER.map((t) => (
+                <span key={t} className={s.tick}>
+                  {t}
+                </span>
+              ))}
+            </span>
+          ))}
         </div>
       </div>
+
+      <div className={s.plus} aria-hidden="true">
+        {Array.from({ length: 8 }, (_, i) => (
+          <span key={i} data-plus="">
+            +
+          </span>
+        ))}
+      </div>
+
+      <h1 id="hero-title" className={s.title}>
+        <span className={s.line1} data-line="1">
+          At 1:07 AM,
+        </span>
+        <span className={s.line2} data-line="2">
+          who knows?
+        </span>
+      </h1>
+
+      <nav className={s.hairlines} aria-label="On this page">
+        {HAIRLINES.map((h, i) => (
+          <a
+            key={h.href}
+            href={h.href}
+            className={s.hair}
+            style={{ ["--i" as string]: i }}
+            onClick={(e) => {
+              if (h.out) return;
+              e.preventDefault();
+              scrollToEl(h.href, { duration: 1.2 });
+            }}
+            {...(h.out ? { target: "_blank", rel: "noreferrer" } : {})}
+          >
+            <span className={s.hairLabel} data-hair-label="">
+              {h.label}
+            </span>
+            <i className={s.hairLine} data-hair-line="" aria-hidden="true" />
+          </a>
+        ))}
+      </nav>
+
+      <div className={s.action}>
+        <p className={s.sub} data-hero-sub="">
+          Your teammates&apos; agents answer for them while they sleep.
+        </p>
+        <a ref={arrow} href="#mission" className={s.arrow} onClick={start}>
+          <svg viewBox="0 0 100 100" aria-hidden="true">
+            <path data-arrow-path="" d="M14 86 L86 14 M34 14 H86 V66" />
+          </svg>
+          <span>Start the mission</span>
+        </a>
+        <p className={s.fact} data-hero-sub="">
+          Group chat: <span className="num">{fact.chat}</span> night pings. WhoKnows: <span className="num">{fact.whoknows}</span>.
+        </p>
+      </div>
+
+      <p className={s.wordmark} data-hero-mark="" aria-hidden="true">
+        WHO.KNOWS
+      </p>
     </section>
   );
 }

@@ -29,7 +29,7 @@ const site = "https://aadharsh21.github.io/WhoKnows/";
 
 export const metadata: Metadata = {
   metadataBase: new URL(site),
-  title: "WhoKnows: your teammates' agents answer while they sleep",
+  title: "WhoKnows: at 1:07 AM, who knows?",
   description:
     "Every teammate gets an agent. At 1 AM they find who knows the code, answer from shareable notes with the source, and hold everything else until morning. Play the night in your browser.",
   authors: [{ name: "Aadharsh Arunn" }, { name: "Swayam Vinod Sugandhi" }],
@@ -44,7 +44,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0b0f10",
+  themeColor: "#f2f1ed",
   width: "device-width",
   initialScale: 1,
 };
@@ -53,11 +53,18 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="en"
-      data-trio="night"
-      data-mode="night"
-      className={`${geist.variable} ${geistMono.variable} ${serif.variable} ${departure.variable}`}
+            className={`${geist.variable} ${geistMono.variable} ${serif.variable} ${departure.variable}`}
       suppressHydrationWarning
     >
+      <head>
+        <script
+          // Before paint: mark scripts as on, and run the opening count once per session.
+          dangerouslySetInnerHTML={{
+            __html:
+              "document.documentElement.classList.add('js');try{if(!sessionStorage.getItem('wk-seen')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('preloading')}catch(e){}",
+          }}
+        />
+      </head>
       <body>{children}</body>
     </html>
   );

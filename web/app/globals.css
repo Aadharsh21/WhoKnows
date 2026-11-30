@@ -1,86 +1,84 @@
-/* Hallmark · v2.0.0 · theme: custom, brief-pinned (Cosmos homepage reference + the two-quiet-one-loud trio) · genre: modern-minimal · signature: the real engine playing the night between two phones
-   critique: the gallery and the mission carry engine text verbatim (straight quotes, long words); that is product content, not copy.
-   waive 58: the mission phones and the night gallery are the product's own messages, rendered from the engine; marketing copy stays under 80 words a screen.
+/* Hallmark · v2.0.0 · theme: custom, brief-pinned (the "We're the Saint" poster: grainy iridescent field, mono display, hairline nav) · genre: modern-minimal · signature: the real engine playing the night, the morning arriving as the rainbow
+   critique: the mission, the night wall and the gate game carry engine text verbatim (straight quotes, long paths); that is product content, not copy.
+   waive 58: the phones and the night wall render the product's own messages from the engine; marketing copy stays under 80 words a screen.
    waive 49: the attack deck buttons are two-line cards (title + route) by design. */
-/* WhoKnows: two quiet colors and one loud one.
-   q1 is the deep ground, q2 the light. At night q1 is the page and q2 the ink; in the morning they swap.
-   The pop color marks one thing only: a person's attention being spent. */
-
-:root,
-:root[data-trio="night"] {
-  --q1: #0b0f10;
-  --q2: #e8ecea;
-  --pop: #ffb21e;
-  --pop-deep: #8f5400;
-  --on-pop: #1a1200;
-}
-:root[data-trio="lagoon"] {
-  --q1: #05242c;
-  --q2: #f2f6f7;
-  --pop: #ff5fa8;
-  --pop-deep: #b0124f;
-  --on-pop: #2a0016;
-}
-:root[data-trio="lime"] {
-  --q1: #0d0d0c;
-  --q2: #f2f0ea;
-  --pop: #c8f031;
-  --pop-deep: #44600a;
-  --on-pop: #151a00;
-}
 
 :root {
-  --ground: var(--q1);
-  --ink: var(--q2);
-  --surface: color-mix(in oklab, var(--q1) 92%, var(--q2));
-  --surface-2: color-mix(in oklab, var(--q1) 85%, var(--q2));
-  --surface-3: color-mix(in oklab, var(--q1) 76%, var(--q2));
-  --ink-dim: color-mix(in oklab, var(--q2) 64%, var(--q1));
-  --ink-faint: color-mix(in oklab, var(--q2) 42%, var(--q1));
-  --line: color-mix(in oklab, var(--q2) 12%, transparent);
-  --line-strong: color-mix(in oklab, var(--q2) 22%, transparent);
-  --paper: var(--q2);
-  --paper-ink: var(--q1);
-  --paper-dim: color-mix(in oklab, var(--q1) 62%, var(--q2));
-  --pop-soft: color-mix(in oklab, var(--pop) 18%, transparent);
-  /* the pop color as text or a thin line: full strength at night, deepened on light grounds for contrast */
-  --pop-ink: var(--pop);
+  /* the poster's field */
+  --g-blue: #6cc4f4;
+  --g-green: #8ee09c;
+  --g-yellow: #ffd86a;
+  --g-orange: #ff8a4a;
+  --g-red: #ff5e5b;
+  --field-ink: #101010;
+
+  /* paper and ink */
+  --ground: #f2f1ed;
+  --surface: #ffffff;
+  --surface-2: #e9e8e3;
+  --surface-3: #dcdbd5;
+  --ink: #0f0f0f;
+  --ink-dim: #4a4a47;
+  --ink-faint: #6f6e69;
+  --line: rgb(15 15 15 / 0.14);
+  --line-strong: rgb(15 15 15 / 0.3);
+  --paper: #0f0f0f;
+  --paper-ink: #f2f1ed;
+  --paper-dim: #a9a8a2;
+
+  /* a person's attention being spent: the hottest band of the field */
+  --pop: #ff4a1c;
+  --pop-ink: #c2310b;
+  --on-pop: #160500;
+
+  /* the night stage */
+  --night: #0d0e0f;
+  --night-2: #17191a;
+  --night-3: #222527;
+  --night-4: #2e3133;
+  --night-ink: #edede9;
+  --night-dim: #a2a4a3;
+  --night-faint: #7c7f7f;
+  --night-line: rgb(237 237 233 / 0.12);
+  --night-line-strong: rgb(237 237 233 / 0.24);
 
   --font-ui: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", monospace;
   --font-person: var(--font-serif), ui-serif, Georgia, serif;
-  --font-agent: var(--font-geist-mono), ui-monospace, "SFMono-Regular", monospace;
-  --font-clock: var(--font-departure), var(--font-agent);
+  --font-agent: var(--font-mono);
+  --font-clock: var(--font-departure), var(--font-mono);
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  --ease-exit: cubic-bezier(0.7, 0, 0.84, 0);
 
-  --r-tile: 4px;
-  --r-chip: 6px;
+  --r-tile: 6px;
   --r-bubble: 14px;
-  --r-panel: 16px;
-  --r-phone: 40px;
+  --r-card: 24px;
+  --r-phone: 36px;
 
-  --gutter: clamp(16px, 4vw, 48px);
-  --max: 1240px;
-  color-scheme: dark;
+  --inset: 12px;
+  --gutter: clamp(16px, 3.4vw, 48px);
+  --max: 1320px;
+  color-scheme: light;
 }
 
-:root[data-mode="morning"] {
-  --ground: var(--q2);
-  --ink: var(--q1);
-  --surface: color-mix(in oklab, var(--q2) 90%, var(--q1));
-  --surface-2: color-mix(in oklab, var(--q2) 83%, var(--q1));
-  --surface-3: color-mix(in oklab, var(--q2) 74%, var(--q1));
-  --ink-dim: color-mix(in oklab, var(--q1) 68%, var(--q2));
-  --ink-faint: color-mix(in oklab, var(--q1) 48%, var(--q2));
-  --line: color-mix(in oklab, var(--q1) 12%, transparent);
-  --line-strong: color-mix(in oklab, var(--q1) 22%, transparent);
-  --paper: var(--q1);
-  --paper-ink: var(--q2);
-  --paper-dim: color-mix(in oklab, var(--q2) 66%, var(--q1));
-  --pop-ink: var(--pop-deep);
-  color-scheme: light;
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground: #0b0b0b;
+    --surface: #151515;
+    --surface-2: #1d1d1d;
+    --surface-3: #2a2a2a;
+    --ink: #efeeea;
+    --ink-dim: #b4b3ae;
+    --ink-faint: #8c8b86;
+    --line: rgb(239 238 234 / 0.14);
+    --line-strong: rgb(239 238 234 / 0.3);
+    --paper: #efeeea;
+    --paper-ink: #0f0f0f;
+    --paper-dim: #5a5a56;
+    --pop-ink: #ff6a42;
+    color-scheme: dark;
+  }
 }
 
 *,
@@ -94,11 +92,9 @@ html {
   background: var(--ground);
   color: var(--ink);
   -webkit-text-size-adjust: 100%;
-  text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   scrollbar-color: var(--surface-3) var(--ground);
 }
-
 html.lenis,
 html.lenis body {
   height: auto;
@@ -115,22 +111,21 @@ body {
   line-height: 1.5;
   background: var(--ground);
   color: var(--ink);
-  font-feature-settings: "ss01", "cv11";
 }
 
 ::selection {
   background: var(--ink);
   color: var(--ground);
 }
-
 :focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 3px;
-  border-radius: 6px;
+  border-radius: 4px;
 }
 
 input,
 textarea,
+select,
 button {
   font: inherit;
   color: inherit;
@@ -143,30 +138,27 @@ button {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-
 a {
   color: inherit;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.22em;
 }
-
 h1,
 h2,
 h3 {
   margin: 0;
-  font-weight: 500;
+  font-weight: 400;
   text-wrap: balance;
+  overflow-wrap: break-word;
+  min-width: 0;
 }
-
 p {
   margin: 0;
   text-wrap: pretty;
 }
-
 .num {
   font-variant-numeric: tabular-nums;
 }
-
 .sr-only {
   position: absolute;
   width: 1px;
@@ -178,7 +170,6 @@ p {
   white-space: nowrap;
   border: 0;
 }
-
 .skip {
   position: fixed;
   left: 16px;
@@ -195,19 +186,41 @@ p {
   top: 16px;
 }
 
-/* Pills: the one button family. Primary is the light pill, as in the reference. */
+/* The field: a WebGL canvas over a CSS stand-in of the same bands. */
+.iridescent {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(60% 80% at 85% 20%, var(--g-red) 0%, transparent 60%),
+    radial-gradient(55% 70% at 15% 85%, var(--g-blue) 0%, transparent 65%),
+    linear-gradient(118deg, var(--g-blue) 0%, var(--g-green) 22%, var(--g-yellow) 42%, var(--g-orange) 60%, var(--g-red) 76%, var(--g-yellow) 100%);
+}
+.iridescent canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 600ms ease;
+}
+.iridescent canvas[data-ready] {
+  opacity: 1;
+}
+
+/* Buttons: one family. Primary is solid ink. */
 .pill {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   min-height: 44px;
-  padding: 0 22px;
+  padding: 0 20px;
   border-radius: 999px;
   border: 1px solid transparent;
-  font-size: 0.9375rem;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
   font-weight: 500;
-  letter-spacing: -0.01em;
   text-decoration: none;
   white-space: nowrap;
   transition:
@@ -216,7 +229,7 @@ p {
     border-color 160ms ease,
     color 160ms ease;
 }
-.pill:active {
+.pill:active:not(:disabled) {
   transform: scale(0.97);
 }
 .pill-primary {
@@ -226,52 +239,69 @@ p {
 .pill-ghost {
   background: transparent;
   border-color: var(--line-strong);
-  color: var(--ink);
-}
-.pill-pop {
-  background: var(--pop);
-  color: var(--on-pop);
 }
 .pill-small {
   min-height: 36px;
-  padding: 0 14px;
-  font-size: 0.875rem;
+  padding: 0 16px;
+  font-size: 0.8125rem;
 }
 @media (hover: hover) and (pointer: fine) {
   .pill-primary:hover {
-    background: color-mix(in oklab, var(--ink) 86%, var(--ground));
+    background: color-mix(in oklab, var(--ink) 82%, var(--ground));
   }
   .pill-ghost:hover {
-    border-color: var(--ink-dim);
-  }
-  .pill-pop:hover {
-    background: color-mix(in oklab, var(--pop) 88%, var(--ink));
+    border-color: var(--ink);
   }
 }
 .pill:disabled {
   opacity: 0.45;
   cursor: not-allowed;
-  transform: none;
 }
 
-.wrap {
-  width: 100%;
-  max-width: var(--max);
-  margin: 0 auto;
-  padding: 0 var(--gutter);
+/* Section heads: big mono, set like the poster, a hairline above. */
+.section-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px 48px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line-strong);
+  margin-bottom: 48px;
 }
-
 .section-title {
-  font-size: clamp(2rem, 3.6vw, 3.25rem);
-  line-height: 1.02;
-  letter-spacing: -0.035em;
-  font-weight: 500;
+  grid-column: 1 / -1;
+  font-family: var(--font-mono);
+  font-size: clamp(2.25rem, 5.6vw, 5.25rem);
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+  font-weight: 400;
+}
+.section-title .push {
+  display: block;
+  padding-left: clamp(0px, 22vw, 380px);
 }
 .section-lede {
-  margin-top: 16px;
-  max-width: 56ch;
+  grid-column: 2;
+  max-width: 52ch;
   color: var(--ink-dim);
   font-size: 1.0625rem;
+}
+.label {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--ink-dim);
+}
+
+@media (max-width: 760px) {
+  .section-head {
+    grid-template-columns: 1fr;
+  }
+  .section-lede {
+    grid-column: 1;
+  }
+  .section-title .push {
+    padding-left: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -280,4 +310,52 @@ p {
   *::after {
     scroll-behavior: auto !important;
   }
+}
+
+/* Film grain over everything, like the paper the reference is printed on. */
+.grain {
+  position: fixed;
+  inset: -50%;
+  z-index: 70;
+  pointer-events: none;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  mix-blend-mode: multiply;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .grain {
+    mix-blend-mode: screen;
+    opacity: 0.05;
+  }
+}
+
+/* The night that spreads from the Start arrow. */
+.cover {
+  position: fixed;
+  inset: 0;
+  z-index: 58;
+  background: var(--night);
+  pointer-events: none;
+}
+.cover[hidden] {
+  display: none;
+}
+
+/* The opening count. Only drawn when scripts run (html.js), so the page never hides without them. */
+.preloader {
+  display: none;
+}
+.js.preloading .preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  background: var(--ground);
+  color: var(--ink);
+}
+.preloader span {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
 }
