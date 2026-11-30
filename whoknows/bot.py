@@ -45,13 +45,14 @@ class Choices(discord.ui.View):
 
     def _pick(self, value: str, label: str):
         async def callback(interaction: discord.Interaction):
-            async with self.bot.lock:
-                result = self.bot.live.answer(interaction.user.id, self.qid, value)
+            # Discord wants an answer within 3 seconds; drafting a change can take longer than that.
+            await interaction.response.defer()
+            result = await self.bot.run(self.bot.live.answer, interaction.user.id, self.qid, value)
             for child in self.children:
                 child.disabled = True
                 if getattr(child, "custom_id", "") == f"{self.qid}:{value}":
                     child.style = discord.ButtonStyle.success
-            await interaction.response.edit_message(
+            await interaction.edit_original_response(
                 content=_clip(f"{interaction.message.content}\n> {result}"), view=self)
             await self.bot.flush()
         return callback
@@ -64,6 +65,12 @@ class WhoKnowsBot(discord.Client):
         self.guild_id = guild_id
         self.channels_by_name: dict[str, discord.TextChannel] = {}
         self.lock = asyncio.Lock()
+
+    async def run(self, fn, *args):
+        """Call into the engine one at a time, on a worker thread. A model call inside it can take a few
+        seconds, and on the event loop that would stall every other conversation and Discord's heartbeat."""
+        async with self.lock:
+            return await asyncio.to_thread(fn, *args)
 
     async def on_ready(self):
         guild = self.get_guild(self.guild_id) if self.guild_id else (self.guilds[0] if self.guilds else None)
@@ -84,8 +91,7 @@ class WhoKnowsBot(discord.Client):
     async def on_message(self, message: discord.Message):
         if message.author.bot or message.guild is not None:
             return
-        async with self.lock:
-            reply = self.live.handle(message.author.id, message.content)
+        reply = await self.run(self.live.handle, message.author.id, message.content)
         if reply:
             await message.channel.send(_clip(reply))
         await self.flush()
@@ -105,12 +111,16 @@ class WhoKnowsBot(discord.Client):
             items, self.live.out = self.live.out, []
         batches: dict[str, list[str]] = {}
         for item in items:
-            if item.kind == "dm":
-                await self._dm(item)
-            elif item.card:
-                await self._post(item.to, item.text, embed=self._card(item.card))
-            else:
-                batches.setdefault(item.to, []).append(item.text)
+            try:
+                if item.kind == "dm":
+                    await self._dm(item)
+                elif item.card:
+                    await self._post(item.to, item.text, embed=self._card(item.card))
+                else:
+                    batches.setdefault(item.to, []).append(item.text)
+            except discord.HTTPException as e:
+                # One closed DM or missing permission shouldn't lose everything queued after it.
+                print(f"Couldn't deliver a message to {item.to}: {e}", file=sys.stderr)
         for name, lines in batches.items():
             chunk = ""
             for line in lines:
@@ -123,8 +133,12 @@ class WhoKnowsBot(discord.Client):
 
     async def _post(self, name: str, text: str, embed=None):
         channel = self.channels_by_name.get(name)
-        if channel:
+        if not channel:
+            return
+        try:
             await channel.send(_clip(text), embed=embed)
+        except discord.HTTPException as e:
+            print(f"Couldn't post in #{name}: {e}", file=sys.stderr)
 
     async def _dm(self, item: Out):
         user = self.get_user(item.to) or await self.fetch_user(item.to)

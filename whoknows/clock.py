@@ -10,6 +10,15 @@ def parse(hhmm: str) -> int:
     return int(hours) * 60 + int(minutes)
 
 
+def valid(hhmm) -> bool:
+    """True for a time a clock can show, 00:00 to 23:59. "99:00" and "7:99" aren't."""
+    try:
+        hours, minutes = str(hhmm).split(":")
+        return 0 <= int(hours) < 24 and 0 <= int(minutes) < 60
+    except ValueError:
+        return False
+
+
 def fmt(t: int) -> str:
     hours, minutes = divmod(t % DAY, 60)
     suffix = "AM" if hours < 12 else "PM"

@@ -64,6 +64,7 @@ class Live:
         self.seats: dict[str, object] = {}
         self.last_seen: dict = {}  # user -> when they last wrote, so a shared night survives many visitors
         self.out: list[Out] = []
+        self._qid = 0  # never restarts, so a button left over from an earlier night can't answer this one's question
         self.reset()
 
     # ------------------------------------------------------------ setup
@@ -75,7 +76,6 @@ class Live:
         self.out = []
         self.pending: dict[str, tuple] = {}
         self.questions: dict[str, str] = {}  # each seat's last question, for "pass it on"
-        self._qid = 0
         self.net = build_network(root, network_cls=LiveNetwork, drafter=SmartDrafter(self.ai), live=self)
         self.start = clock.parse(self.START)
         self.net.start(self.start)
@@ -202,7 +202,9 @@ class Live:
         return (f"You're {agent.person['name']} ({agent.person['role']}). It's {clock.fmt(self.net.t)} in the demo "
                 f"and you're {state}. Your agent works for you from now on. Say help to see what you can ask it.")
 
-    def move_clock(self, hhmm: str, user=None) -> str | None:
+    def move_clock(self, hhmm: str | None, user=None) -> str | None:
+        if not clock.valid(hhmm):
+            return "That isn't a time on a clock. Try: skip to 7:00"
         t = clock.parse(hhmm)
         if t <= self.net.t:
             return f"Demo time only moves forward. It's {clock.fmt(self.net.t)}. Say reset to start the night over."
@@ -297,7 +299,9 @@ class Live:
         elif act == "time":
             agent.request_time(a["person"], a.get("minutes") or 10, a.get("before") or "09:00", a.get("about") or text)
         elif act == "claim":
-            part = next(p for p in self.net.parts if p["id"] == a["part"])
+            part = next((p for p in self.net.parts if p["id"] == a.get("part")), None)
+            if part is None:
+                return "Which part are you doing? Say it like: i'm doing the readme tonight."
             agent.card.claims.append(Claim(part["id"], "claims", f"said they're doing {a.get('detail', part['name'])}"))
             return f"Got it. Your agent will put you down for the {part['name']} at the next board check."
         else:

@@ -13,6 +13,11 @@ import re
 
 from .cards import parts_in
 
+# What each action can't do without. A model that picks the action but leaves one out is treated as not
+# understanding the message, instead of handing the agent half a request.
+NEEDS = {"fetch": ("person",), "file": ("person", "path"), "help": ("person",), "change": ("person", "path"),
+         "time": ("person",), "claim": ("part",)}
+
 ACTIONS = ("who_knows", "question", "pass_on", "fetch", "file", "help", "change", "time", "claim",
            "seat", "clock", "board", "check", "status", "reset", "help_text", "unknown")
 
@@ -53,16 +58,32 @@ def _named(text, team, exclude=None):
     return None
 
 
-def _time_of(text, demo="09:00"):
-    m = re.search(r"before\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?", text, re.I)
-    if not m:
-        return demo if re.search(r"before (?:the )?demo", text, re.I) else demo
-    hour, minute, half = int(m.group(1)), int(m.group(2) or 0), (m.group(3) or "").lower()
+def _clock_time(hour: int, minute: int, half: str = "") -> str | None:
+    """"7", "7:45 am", "19:30" as HH:MM. None for something no clock shows, like 13pm or 7:99."""
+    half = half.lower()
+    if minute > 59 or hour > (12 if half else 23) or (half and hour == 0):
+        return None
     if half == "pm" and hour < 12:
         hour += 12
     if half == "am" and hour == 12:
         hour = 0
     return f"{hour:02d}:{minute:02d}"
+
+
+def _time_of(text, demo="09:00"):
+    m = re.search(r"before\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?", text, re.I)
+    if not m:
+        return demo
+    return _clock_time(int(m.group(1)), int(m.group(2) or 0), m.group(3) or "") or demo
+
+
+def _hhmm(value, default: str) -> str:
+    """A time the model wrote, in whatever shape ("9am", "09:00", "9:30 PM"), as HH:MM."""
+    m = re.fullmatch(r"\s*(\d{1,2})(?::(\d{2}))?\s*([ap]\.?m\.?)?\s*", str(value or ""), re.I)
+    if not m:
+        return default
+    half = (m.group(3) or "").replace(".", "")
+    return _clock_time(int(m.group(1)), int(m.group(2) or 0), half) or default
 
 
 def recipe_for(text: str) -> str | None:
@@ -82,7 +103,7 @@ def by_rules(text: str, me: str | None, team: dict) -> dict:
         return {"action": "status"}
     m = re.fullmatch(r"(?:time|clock|skip to|go to|jump to|fast forward to)\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?", low)
     if m:
-        return {"action": "clock", "before": _time_of(f"before {m.group(1)}:{m.group(2) or '00'} {m.group(3) or ''}")}
+        return {"action": "clock", "before": _clock_time(int(m.group(1)), int(m.group(2) or 0), m.group(3) or "")}
     if low in ("morning", "skip to morning", "fast forward"):
         return {"action": "clock", "before": "07:00"}
     if low in ("board", "team board", "who's doing what", "whos doing what"):
@@ -197,12 +218,12 @@ class Understander:
             out["path"] = data["path"]
         if data.get("part") in {p["id"] for p in team["parts"]}:
             out["part"] = data["part"]
-        out["minutes"] = int(data.get("minutes") or 15)
-        out["before"] = data.get("before") or team.get("project", {}).get("demo", "09:00")
+        out["minutes"] = max(1, min(int(data.get("minutes") or 15), 120))
+        out["before"] = _hhmm(data.get("before"), team.get("project", {}).get("demo", "09:00"))
         out["intent"] = data.get("intent") or text
         out["about"] = text
         out["question"] = text
         out["recipe"] = recipe_for(text)
-        if action in ("fetch", "file", "help", "change", "time") and not out.get("person"):
+        if (me and out.get("person") == me) or any(not out.get(field) for field in NEEDS.get(action, ())):
             return None
         return out
