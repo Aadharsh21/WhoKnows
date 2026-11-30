@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ArrowUp, Check, Moon, RotateCcw } from "lucide-react";
-import { gsap, reduced } from "@/lib/motion";
+import { gsap, ScrollTrigger, reduced } from "@/lib/motion";
+import { reveal } from "@/lib/ease";
 import { BEATS } from "@/lib/mission";
 import { OBJECTIVES, OBJECTIVE_TEXT, type NightState } from "@/lib/night";
 import type { EngineState } from "@/lib/engine";
@@ -148,6 +149,18 @@ export default function Mission({
       const mm = gsap.matchMedia();
       mm.add("(prefers-reduced-motion: no-preference)", () => {
         gsap.fromTo("[data-marquee]", { xPercent: 0 }, { xPercent: -33.333, ease: "none", scrollTrigger: { trigger: root.current, start: "top bottom", end: "bottom top", scrub: 0.8 } });
+        // Late in seam A the stage content rises 24px and fades in, once. The plan said at 90%; at 40% of the
+        // screen it arrives while the disc is still closing, so the rising night is never an empty half-screen.
+        const inner = root.current?.querySelector<HTMLElement>("[data-stage-in]");
+        if (inner && inner.getBoundingClientRect().top > innerHeight * 0.4) {
+          gsap.set(inner, { y: 24, autoAlpha: 0 });
+          ScrollTrigger.create({
+            trigger: root.current,
+            start: "top 40%",
+            once: true,
+            onEnter: () => gsap.to(inner, { y: 0, autoAlpha: 1, duration: 0.4, ease: reveal, clearProps: "transform,opacity,visibility" }),
+          });
+        }
       });
     },
     { scope: root },
@@ -268,7 +281,7 @@ export default function Mission({
           ))}
         </div>
       </div>
-      <div className={s.inner}>
+      <div className={s.inner} data-stage-in="">
       <div className={s.head}>
         <div>
           <h2 id="mission-title" className={s.title}>

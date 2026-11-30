@@ -22,6 +22,8 @@ export type Mood = {
   /** a circle in viewport px inside which `day` is replaced by wipe.day */
   wipe?: Wipe | null;
   grain?: number;
+  /** CSS px from the window's top over which the night starts flat (where seam A's disc meets it) */
+  flat?: number;
 };
 
 type Win = { el: HTMLElement; mood: Mood; z: number };
@@ -104,7 +106,7 @@ class Renderer {
     const a = gl.getAttribLocation(prog, "a");
     gl.enableVertexAttribArray(a);
     gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
-    for (const n of ["origin", "size", "t", "seed", "day", "wipe", "wipeDay", "paper", "paperRgb", "mouse", "pull", "grain"]) this.u[n] = gl.getUniformLocation(prog, n);
+    for (const n of ["origin", "size", "t", "seed", "day", "wipe", "wipeDay", "paper", "paperRgb", "mouse", "pull", "grain", "flatTop"]) this.u[n] = gl.getUniformLocation(prog, n);
     // The paper colour for the glow mood, read once from the page's own token.
     const ground = getComputedStyle(document.documentElement).getPropertyValue("--ground").trim() || "#f2f1ed";
     const hex = ground.replace("#", "");
@@ -201,6 +203,7 @@ class Renderer {
       gl.uniform2f(this.u.mouse, (this.mouse.x - r.left) / r.width, 1 - (this.mouse.y - r.top) / r.height);
       gl.uniform1f(this.u.pull, this.reduce ? 0 : (m.pull ?? 0));
       gl.uniform1f(this.u.grain, m.grain ?? 0.06);
+      gl.uniform1f(this.u.flatTop, (m.flat ?? 0) * k);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
     gl.disable(gl.SCISSOR_TEST);

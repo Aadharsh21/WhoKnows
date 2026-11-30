@@ -7,7 +7,7 @@ export type MoodName = "hero" | "night" | "glow";
 
 const MOODS: Record<MoodName, Mood> = {
   hero: { day: 1, pull: 1 },
-  night: { day: 0 },
+  night: { day: 0, flat: 520 },
   glow: { day: 0, paper: 0.9, grain: 0 },
 };
 

@@ -48,6 +48,49 @@ export default function Hero({ fact, onStart }: { fact: { chat: string; whoknows
           .from("[data-arrow-path]", { strokeDashoffset: 260, duration: 0.7, ease: move }, 0.3)
           .from("[data-hero-sub], [data-ticker], [data-hero-mark]", { opacity: 0, duration: T.ui, ease: reveal }, 0.6);
 
+        // Seam A, the night falls (plan 9.2.5), after selectedbase's record: a night disc centred on the arrow grows
+        // with the scroll and rides up with the hero; nothing is pinned. Its scale is scrubbed with a slight trail,
+        // and the round edge stays visible until the hero has gone. The mission below starts in the same flat night.
+        const disc = root.current?.querySelector<HTMLElement>("[data-night-disc]");
+        const hero = root.current;
+        const arrowEl = arrow.current;
+        if (disc && hero && arrowEl) {
+          let cx = 0;
+          let cy = 0;
+          const place = () => {
+            const h = hero.getBoundingClientRect();
+            const a = arrowEl.querySelector("svg")!.getBoundingClientRect();
+            cx = a.left + a.width / 2 - h.left;
+            cy = a.top + a.height / 2 - h.top;
+            const R = Math.hypot(Math.max(cx, h.width - cx), Math.max(cy, h.height - cy)) + 4;
+            Object.assign(disc.style, { left: `${cx - R}px`, top: `${cy - R}px`, width: `${2 * R}px`, height: `${2 * R}px` });
+          };
+          place();
+          gsap.set(disc, { scale: 0 });
+          gsap.to(disc, {
+            scale: 1,
+            ease: "none",
+            scrollTrigger: {
+              trigger: hero,
+              start: "top top",
+              end: "bottom top",
+              scrub: 0.6,
+              invalidateOnRefresh: true,
+              onRefreshInit: place,
+              onToggle: (st) => (disc.style.willChange = st.isActive ? "transform" : ""),
+            },
+            // The header's ink turns as soon as the round edge passes under it. Read from the scrubbed tween's own
+            // updates, not the scroll's, because the scale trails the scroll.
+            onUpdate: () => {
+              const h = hero.getBoundingClientRect();
+              const r = (gsap.getProperty(disc, "scale") as number) * (disc.offsetWidth / 2);
+              const under = Math.hypot(innerWidth / 2 - (h.left + cx), 36 - (h.top + cy)) < r;
+              const tone = under ? "dark" : "light";
+              if (hero.dataset.tone !== tone) hero.dataset.tone = tone;
+            },
+          });
+        }
+
         // The ticker fades out over the first 20% of the scroll away from the hero.
         gsap.to("[data-ticker]", { opacity: 0, ease: "none", scrollTrigger: { trigger: root.current, start: "top top", end: "20% top", scrub: true } });
         return () => {
@@ -61,37 +104,15 @@ export default function Hero({ fact, onStart }: { fact: { chat: string; whoknows
     { scope: root },
   );
 
+  // The arrow plays the same seam as scrolling: it scrolls to the mission over 1.4 s, which drives the disc,
+  // then the night begins.
   const start = (e: React.MouseEvent) => {
     e.preventDefault();
-    const a = arrow.current;
-    const cover = document.querySelector<HTMLElement>("[data-cover]");
-    if (!a || !cover || reduced()) {
-      scrollToEl("#mission", { duration: 1 });
-      onStart();
-      return;
-    }
-    // Like a player growing out of its bar: night spreads from the arrow, the page moves under it, then it lifts.
-    const b = a.getBoundingClientRect();
-    const x = b.left + b.width / 2;
-    const y = b.top + b.height / 2;
-    const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-    cover.hidden = false;
-    gsap
-      .timeline()
-      .fromTo(cover, { clipPath: `circle(0px at ${x}px ${y}px)`, opacity: 1 }, { clipPath: `circle(${r}px at ${x}px ${y}px)`, duration: 0.8, ease: "expo.inOut" })
-      .add(() => {
-        const target = document.getElementById("mission");
-        if (target) window.scrollTo({ top: target.getBoundingClientRect().top + scrollY, behavior: "instant" as ScrollBehavior });
-        onStart();
-      })
-      .to(cover, { opacity: 0, duration: 0.6, ease: "power2.out", delay: 0.05 })
-      .add(() => {
-        cover.hidden = true;
-      });
+    scrollToEl("#mission", { duration: 1.4, onComplete: onStart });
   };
 
   return (
-    <section id="top" ref={root} className={s.hero} aria-labelledby="hero-title">
+    <section id="top" ref={root} className={s.hero} data-tone="light" aria-labelledby="hero-title">
       <div className={s.field} data-field="" data-depth="0.05" data-lean="1">
         <FieldWindow mood="hero" />
       </div>
@@ -163,6 +184,8 @@ export default function Hero({ fact, onStart }: { fact: { chat: string; whoknows
           Group chat: <span className="num">{fact.chat}</span> night pings. WhoKnows: <span className="num">{fact.whoknows}</span>.
         </p>
       </div>
+
+      <div className={s.disc} data-night-disc="" aria-hidden="true" />
 
       <p className={s.wordmark} data-hero-mark="" aria-hidden="true">
         WHO.KNOWS

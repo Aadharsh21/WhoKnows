@@ -185,7 +185,6 @@ export default function Site({ recording, scenario, bench }: { recording: Record
         <BreakIt scenario={scenario} engine={getEngine} />
       </main>
       <Footer />
-      <div className="cover" data-cover="" hidden aria-hidden="true" />
       <div className="grain" aria-hidden="true" />
     </>
   );

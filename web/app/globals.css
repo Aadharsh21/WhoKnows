@@ -437,18 +437,6 @@ html[data-under="dark"] .grain {
   }
 }
 
-/* The night that spreads from the Start arrow. */
-.cover {
-  position: fixed;
-  inset: 0;
-  z-index: 58;
-  background: var(--night);
-  pointer-events: none;
-}
-.cover[hidden] {
-  display: none;
-}
-
 /* The opening count. Only drawn when scripts run (html.js), so the page never hides without them. */
 .preloader {
   display: none;

@@ -21,6 +21,7 @@ uniform vec3 paperRgb;
 uniform vec2 mouse;      // cursor in window uv
 uniform float pull;
 uniform float grain;
+uniform float flatTop;      // canvas px from the window's top over which the night starts flat (seam A meets it)
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {
@@ -83,6 +84,12 @@ void main() {
   float l = dot(c, vec3(0.299, 0.587, 0.114));
   vec3 night = max(mix(vec3(l), c, 0.35) * 0.14 - 0.02, vec3(0.04, 0.043, 0.047));
   c = mix(night, c, dd);
+  // At the window's top the night is flat --night, so the falling disc (flat) meets it without a seam;
+  // the bands rise out of it further down. Only the night part flattens: morning keeps its colour.
+  if (flatTop > 0.0) {
+    float fromTop = origin.y + size.y - gl_FragCoord.y;
+    c = mix(c, vec3(0.051, 0.055, 0.059), (1.0 - dd) * (1.0 - smoothstep(0.0, flatTop, fromTop)));
+  }
   c = mix(c, paperRgb, paper);
 
   float g = hash(gl_FragCoord.xy + fract(t * 7.0) * 91.0) - 0.5;
