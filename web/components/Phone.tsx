@@ -1,7 +1,8 @@
 "use client";
 
 import { useLayoutEffect, useRef } from "react";
-import { Lock, Moon } from "lucide-react";
+import { FileText, Lock, Moon } from "lucide-react";
+import type { Source } from "./SourceSheet";
 import { gsap, reduced } from "@/lib/motion";
 import type { Held, PhoneMsg } from "@/lib/night";
 import type { Pending, Person } from "@/lib/types";
@@ -21,6 +22,38 @@ function wakeTime(p: Person, t: number) {
     }
   }
   return null;
+}
+
+// "- Omar's docs/payments-api.md: \"...\"" lines in an agent's answer are exact quotes from a teammate's file.
+const QUOTE = /^- (\w+)'s (\S+): "(.*)"$/;
+
+function AgentText({ text, onSource }: { text: string; onSource?: (src: Source) => void }) {
+  const lines = text.split("\n");
+  if (!lines.some((l) => QUOTE.test(l))) return <p>{text}</p>;
+  return (
+    <>
+      {lines.map((l, i) => {
+        const m = l.match(QUOTE);
+        if (!m) return l.trim() ? <p key={i}>{l}</p> : null;
+        const [, name, path, quote] = m;
+        return (
+          <figure key={i} className={s.quote}>
+            <blockquote>{quote}</blockquote>
+            <figcaption>
+              <button
+                type="button"
+                className={s.sourceChip}
+                onClick={(e) => onSource?.({ person: name.toLowerCase(), name, path, quote, from: e.currentTarget.getBoundingClientRect() })}
+              >
+                <FileText size={12} strokeWidth={1.75} aria-hidden="true" />
+                {name}&apos;s {path}
+              </button>
+            </figcaption>
+          </figure>
+        );
+      })}
+    </>
+  );
 }
 
 function Diff({ text }: { text: string }) {
@@ -51,6 +84,7 @@ export default function Phone({
   onAnswer,
   children,
   pinged,
+  onSource,
 }: {
   person: Person;
   msgs: PhoneMsg[];
@@ -65,6 +99,7 @@ export default function Phone({
   onAnswer: (key: string, value: string) => void;
   children?: React.ReactNode;
   pinged: boolean;
+  onSource?: (src: Source) => void;
 }) {
   const feed = useRef<HTMLDivElement>(null);
   const seen = useRef(new Set<string>());
@@ -122,7 +157,7 @@ export default function Phone({
                       <i aria-hidden="true" /> Needs you
                     </span>
                   )}
-                  <p>{m.text}</p>
+                  {m.from === "agent" ? <AgentText text={m.text} onSource={onSource} /> : <p>{m.text}</p>}
                   {m.diffs &&
                     Object.entries(m.diffs).map(([who, d]) => (
                       <div key={who} className={s.diffWrap}>

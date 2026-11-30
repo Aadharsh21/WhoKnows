@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ArrowUp, Check, Moon, RotateCcw } from "lucide-react";
-import { gsap, ScrollTrigger, reduced } from "@/lib/motion";
-import { reveal } from "@/lib/ease";
+import { gsap, ScrollTrigger, reduced, scrollToEl } from "@/lib/motion";
+import { move, reveal } from "@/lib/ease";
 import { BEATS } from "@/lib/mission";
 import { OBJECTIVES, OBJECTIVE_TEXT, type NightState } from "@/lib/night";
 import type { EngineState } from "@/lib/engine";
@@ -11,6 +11,9 @@ import type { Scenario } from "@/lib/types";
 import Phone from "./Phone";
 import Network from "./Network";
 import FieldWindow from "./FieldWindow";
+import Paused from "./Paused";
+import SourceSheet, { type Source } from "./SourceSheet";
+import EndCard from "./EndCard";
 import type { FieldHandle } from "@/lib/field";
 import { useGSAP } from "@gsap/react";
 import s from "./Mission.module.css";
@@ -53,7 +56,7 @@ function Clock({ t, demo }: { t: number; demo: number }) {
   }, [t, demo]);
   return (
     <div className={s.clockBox}>
-      <span ref={el} className={s.clock} aria-live="polite">
+      <span ref={el} className={s.clock} data-clock="" aria-live="polite">
         {fmtMinutes(t)}
       </span>
       <span ref={left} className={s.clockLeft} />
@@ -113,6 +116,7 @@ export default function Mission({
   onSay,
   onAnswer,
   onReset,
+  resumed,
 }: {
   scenario: Scenario;
   night: NightState;
@@ -127,11 +131,13 @@ export default function Mission({
   onSay: (text: string) => void;
   onAnswer: (key: string, value: string) => void;
   onReset: () => void;
+  resumed?: boolean;
 }) {
   const people = scenario.team.people;
   const byId = Object.fromEntries(people.map((p) => [p.id, p]));
   const [view, setView] = useState<"nina" | "omar">("nina");
   const [text, setText] = useState("");
+  const [source, setSource] = useState<Source | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const started = beat > 0;
   const next = BEATS[beat];
@@ -166,19 +172,46 @@ export default function Mission({
     { scope: root },
   );
 
-  // The night is the field at day 0; morning brings it to day 1. (Stage 5 turns this into the sunrise circle.)
+  // The sunrise (plan 9.2.5): seam A in reverse. The night fell from the arrow; the day breaks from the clock.
+  // Once the clock has rolled to 7:00, the field's wipe circle grows from the stage clock and turns night to day
+  // inside it (1.2 s, expo.inOut). The section's tokens switch halfway, and its text and line colours are
+  // registered as animatable (globals.css), so they cross over during the second half instead of jumping.
   const field = useRef<FieldHandle | null>(null);
+  const [phase, setPhase] = useState<"night" | "morning">(morning ? "morning" : "night");
   useEffect(() => {
     const h = field.current;
-    if (!h) return;
-    const target = morning ? 1 : 0;
-    if (reduced()) {
-      h.set({ day: target });
+    if (!morning) {
+      setPhase("night");
+      if (!h) return;
+      h.set({ wipe: null });
+      if (reduced()) return void h.set({ day: 0 });
+      const v = { d: h.mood.day };
+      const tw = gsap.to(v, { d: 0, duration: 0.6, ease: move, onUpdate: () => h.set({ day: v.d }) });
+      return () => void tw.kill();
+    }
+    if (!h || reduced() || h.mood.day >= 1) {
+      h?.set({ day: 1, wipe: null });
+      setPhase("morning");
       return;
     }
-    const v = { d: h.mood.day };
-    const tw = gsap.to(v, { d: target, duration: 1.2, ease: "expo.inOut", onUpdate: () => h.set({ day: v.d }) });
-    return () => void tw.kill();
+    const clockEl = root.current?.querySelector<HTMLElement>("[data-clock]");
+    const centre = () => {
+      const b = clockEl?.getBoundingClientRect();
+      return b ? { x: b.left + b.width / 2, y: b.top + b.height / 2 } : { x: innerWidth / 2, y: innerHeight / 2 };
+    };
+    const v = { r: 0 };
+    const tl = gsap.timeline({ delay: 1.0 });
+    tl.to(v, {
+      r: Math.hypot(innerWidth, innerHeight) * 1.1,
+      duration: 1.2,
+      ease: "expo.inOut",
+      onUpdate: () => h.set({ wipe: { ...centre(), r: v.r, day: 1 } }),
+    })
+      .add(() => setPhase("morning"), 0.6)
+      .add(() => h.set({ day: 1, wipe: null }));
+    return () => {
+      tl.kill();
+    };
   }, [morning]);
 
   // On phones, follow the visitor's seat.
@@ -255,23 +288,26 @@ export default function Mission({
       delay={delay}
       onAnswer={onAnswer}
       pinged={night.pinged.includes(who)}
+      onSource={setSource}
     >
       {composer(who)}
     </Phone>
   );
 
+  // The phone being played is full size; the other one is paused (smaller, dimmer).
+  const playing = started ? seat : "nina";
   const others = people.filter((p) => p.id !== "nina" && p.id !== "omar");
   const lastPing = [...others].reverse().find((p) => night.phones[p.id]?.at(-1)?.ping);
 
   return (
-    <section id="mission" ref={root} className={s.mission} data-phase={morning ? "morning" : "night"} data-tone={morning ? "light" : "dark"} aria-labelledby="mission-title">
+    <section id="mission" ref={root} className={s.mission} data-phase={phase} data-tone={phase === "morning" ? "light" : "dark"} aria-labelledby="mission-title">
       <FieldWindow
         mood="night"
         seed={2.3}
         className={s.field}
         onHandle={(h) => {
           field.current = h;
-          if (h && morning) h.set({ day: 1 });
+          if (h && morning) h.set({ day: 1, wipe: null });
         }}
       />
       <div className={s.marquee} aria-hidden="true">
@@ -316,9 +352,9 @@ export default function Mission({
       </div>
 
       <div className={s.stage} data-stage="" data-view={view} data-group={groupChat || undefined}>
-        <div className={s.side} data-who="nina">
+        <Paused className={s.side} data-who="nina" paused={playing !== "nina"}>
           {phone("nina")}
-        </div>
+        </Paused>
 
         <div className={s.center}>
           <Clock t={night.t} demo={demo} />
@@ -343,9 +379,9 @@ export default function Mission({
           </div>
         </div>
 
-        <div className={s.side} data-who="omar">
+        <Paused className={s.side} data-who="omar" paused={playing !== "omar"}>
           {phone("omar")}
-        </div>
+        </Paused>
       </div>
 
       <div className={s.controls}>
@@ -371,18 +407,28 @@ export default function Mission({
       </div>
 
       {notice && <p className={s.notice}>{notice}</p>}
+      {resumed && !busy && (
+        <p className={s.notice}>
+          You&apos;re back where you left off.{" "}
+          <button type="button" className={`link ${s.inlineBtn}`} onClick={onReset}>
+            Start over
+          </button>
+        </p>
+      )}
 
       {finished && (
-        <div className={s.end} role="status">
-          <h3>Fixed by {night.commits[0]?.at ?? "7:00 AM"}.</h3>
-          <p>
-            <span className="num">{night.counters.woken}</span> wake-ups (a group chat: <span className="num">{night.counters.chatWoken}</span>).{" "}
-            <span className="num">{night.counters.pings}</span> pings to people (a group chat: <span className="num">{night.counters.chatPings}</span>).{" "}
-            <span className="num">{night.counters.agentMsgs}</span> messages between agents did the rest.
-          </p>
-        </div>
+        <EndCard
+          fixedAt={night.commits[0]?.at ?? "7:00 AM"}
+          counters={night.counters}
+          onReset={onReset}
+          onGroupChat={() => {
+            onGroupChat(true);
+            scrollToEl("[data-stage]", { offset: -96, duration: 1 });
+          }}
+        />
       )}
       </div>
+      <SourceSheet source={source} files={scenario.workspaces} onClose={() => setSource(null)} />
     </section>
   );
 }

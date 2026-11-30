@@ -19,7 +19,18 @@
   background: var(--night);
   color: var(--ink);
   scroll-margin-top: 0;
-  transition: background-color 1.2s ease;
+  transition:
+    --ink 600ms var(--ease-move),
+    --ink-dim 600ms var(--ease-move),
+    --ink-faint 600ms var(--ease-move),
+    --surface 600ms var(--ease-move),
+    --line 600ms var(--ease-move),
+    --line-strong 600ms var(--ease-move);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mission {
+    transition: none;
+  }
 }
 .mission[data-phase="morning"] {
   --ground: #f4f3ef;
@@ -766,21 +777,105 @@ span.option[data-chosen] {
   color: var(--ink-dim);
 }
 
-.end {
-  margin-top: 32px;
+/* ---------- quotes with their source ---------- */
+
+.quote {
+  margin: 10px 0 4px;
+}
+.quote blockquote {
+  margin: 0;
+  padding-left: 10px;
+  border-left: 2px solid var(--line-strong);
+  font-family: var(--font-agent);
+}
+.quote figcaption {
+  margin-top: 6px;
+}
+.sourceChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-tile);
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  transition: border-color var(--t-hover) ease, scale 150ms var(--ease-out);
+}
+.sourceChip::after {
+  /* keeps a 44px hit area around a compact chip */
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+.sourceChip {
+  position: relative;
+}
+@media (hover: hover) and (pointer: fine) {
+  .sourceChip:hover {
+    border-color: var(--ink);
+  }
+}
+.sourceChip:active {
+  scale: 0.97;
+  transition-duration: var(--t-press);
+}
+
+/* ---------- the end card: your night, with the group chat night stacked behind ---------- */
+
+.endStack {
+  --swap: 0;
+  display: grid;
+  margin-top: 40px;
+  padding: 0 14px 14px 0;
+}
+.endCard {
+  grid-area: 1 / 1;
   padding: 28px 32px;
-  border-radius: var(--r-panel);
+  border-radius: var(--r-card);
   background: var(--paper);
   color: var(--paper-ink);
+  translate: calc(var(--swap) * 14px) calc(var(--swap) * 14px);
+  scale: calc(1 - var(--swap) * 0.03);
+  /* scale toward the far corner, so the card behind peeks out 14px at the bottom right */
+  transform-origin: 100% 100%;
 }
-.end h3 {
+.endCard[data-card="chat"] {
+  z-index: 1;
+  /* a person's attention being spent: the group chat night is tinted pop */
+  background: color-mix(in oklab, var(--pop) 45%, var(--paper));
+  translate: calc((1 - var(--swap)) * 14px) calc((1 - var(--swap)) * 14px);
+  scale: calc(0.97 + var(--swap) * 0.03);
+}
+.endCard[data-card="yours"] {
+  z-index: 2;
+}
+.endStack[data-front="chat"] .endCard[data-card="chat"] {
+  z-index: 3;
+}
+.endKick {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--paper-dim);
+}
+.endCard h3 {
+  margin-top: 8px;
   font-size: 1.75rem;
   letter-spacing: -0.03em;
 }
-.end p {
+.endCard p:not(.endKick) {
   margin-top: 8px;
   max-width: 70ch;
   color: var(--paper-dim);
+}
+.endActions {
+  grid-area: 2 / 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
 }
 
 /* ---------- smaller screens ---------- */
@@ -867,4 +962,13 @@ span.option[data-chosen] {
   .packetLabel {
     display: none;
   }
+}
+
+.inlineBtn {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
 }

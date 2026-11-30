@@ -1,0 +1,110 @@
+.layer {
+  --veil: 0;
+  position: fixed;
+  inset: 0;
+  z-index: 75;
+  display: flex;
+  justify-content: flex-end;
+  align-items: stretch;
+  padding: 16px;
+  background: rgb(0 0 0 / var(--veil));
+}
+.sheet {
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 100%);
+  max-height: 100%;
+  border-radius: var(--r-card);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 40px 80px -40px rgb(0 0 0 / 0.6), inset 0 0 0 1px var(--line);
+  overflow: hidden;
+  opacity: 0;
+  touch-action: pan-x;
+}
+.grab {
+  display: none;
+}
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 24px 24px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.kick {
+  font-size: 0.8125rem;
+  color: var(--ink-dim);
+}
+.path {
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 1rem;
+}
+.close {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -8px -8px 0 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  transition: background-color var(--t-hover) ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .close:hover {
+    background: var(--surface-2);
+  }
+}
+.close:active {
+  scale: 0.97;
+}
+.file {
+  flex: 1;
+  margin: 0;
+  padding: 20px 24px;
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--ink-dim);
+}
+/* the quoted passage: ink on a quiet band, never the pop colour (that means a person's attention) */
+.file mark {
+  color: var(--ink);
+  background: var(--surface-2);
+  box-shadow: inset 2px 0 0 var(--ink);
+  padding: 2px 0 2px 6px;
+  border-radius: 2px;
+}
+.foot {
+  padding: 14px 24px 20px;
+  border-top: 1px solid var(--line);
+  font-size: 0.8125rem;
+  color: var(--ink-dim);
+}
+
+@media (max-width: 760px) {
+  .layer {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .sheet {
+    width: 100%;
+    max-height: 82vh;
+    border-radius: 28px 28px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .grab {
+    display: block;
+    width: 40px;
+    height: 4px;
+    margin: 10px auto 0;
+    border-radius: 999px;
+    background: var(--line-strong);
+  }
+}

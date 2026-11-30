@@ -92,6 +92,39 @@
   }
 }
 
+/* Registered so they can be tweened: the mission's tokens cross from night to morning during the second half of
+   the sunrise instead of jumping (Mission.module.css sets the transition). */
+@property --ink {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #0f0f0f;
+}
+@property --ink-dim {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #4a4a47;
+}
+@property --ink-faint {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #6f6e69;
+}
+@property --surface {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ffffff;
+}
+@property --line {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: rgb(15 15 15 / 0.14);
+}
+@property --line-strong {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: rgb(15 15 15 / 0.3);
+}
+
 *,
 *::before,
 *::after {

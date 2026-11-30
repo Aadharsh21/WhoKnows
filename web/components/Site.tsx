@@ -16,11 +16,21 @@ import Numbers from "./Numbers";
 import Lyrics from "./Lyrics";
 import BreakIt from "./BreakIt";
 import Footer from "./Footer";
+import MiniPlayer from "./MiniPlayer";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const norm = (t: string) => t.trim().toLowerCase().replace(/[?.!]+$/, "");
 const fmt = (n: number) => n.toLocaleString("en-US");
+
+/** The last thing said on the visitor's phone, cut to its first sentence, for the mini player. */
+function lastLine(night: NightState) {
+  const seat = night.seat ?? "nina";
+  const m = night.phones[seat]?.at(-1);
+  if (!m) return "The night is on";
+  const first = m.text.split("\n")[0].split(". ")[0];
+  return first.length > 80 ? `${first.slice(0, 77)}...` : first;
+}
 
 export default function Site({ recording, scenario, bench }: { recording: Recording; scenario: Scenario; bench: Bench }) {
   const people = scenario.team.people;
@@ -35,6 +45,16 @@ export default function Site({ recording, scenario, bench }: { recording: Record
   const [notice, setNotice] = useState<string | null>(null);
   const [engineState, setEngineState] = useState<EngineState>("recorded");
   const [groupChat, setGroupChat] = useState(false);
+  const [resumed, setResumed] = useState(false);
+  // Every engine call the visitor causes is kept for this tab, so a reload opens where they left off (9.2.7, 4).
+  const history = useRef<Call[]>([]);
+  const save = (beatNow: number) => {
+    try {
+      sessionStorage.setItem("wk-night", JSON.stringify({ calls: history.current, beat: beatNow }));
+    } catch {
+      /* storage off: the night just won't survive a reload */
+    }
+  };
   const arms = bench.main.arms;
   const fact = { chat: fmt(arms.group_chat.night_pings), whoknows: fmt(arms.whoknows.night_pings) };
 
@@ -55,6 +75,47 @@ export default function Site({ recording, scenario, bench }: { recording: Record
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    if (beat > 0) save(beat);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [beat, night]);
+
+  // Resume: replay the saved calls quietly (no pacing), then open the stage where the visitor left it.
+  useEffect(() => {
+    let saved: { calls: Call[]; beat: number } | null = null;
+    try {
+      saved = JSON.parse(sessionStorage.getItem("wk-night") ?? "null");
+    } catch {
+      saved = null;
+    }
+    if (!saved?.calls?.length || !saved.beat) return;
+    let cancelled = false;
+    setBusy(true);
+    (async () => {
+      try {
+        const e = getEngine();
+        let n = initial;
+        for (const call of saved.calls) {
+          const r = await e.call(call);
+          n = fold(n, r, call, people);
+        }
+        if (cancelled) return;
+        history.current = [...saved.calls];
+        setNight(n);
+        setBeat(saved.beat);
+        setResumed(true);
+      } catch {
+        /* a replay that can't run just starts fresh */
+      } finally {
+        if (!cancelled) setBusy(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const pace = (packets: number) => (reduced() ? 120 : Math.min(1500, 420 + packets * 40));
 
   const run = useCallback(
@@ -62,6 +123,7 @@ export default function Site({ recording, scenario, bench }: { recording: Record
       const e = getEngine();
       for (const call of calls) {
         const result = await e.call(call);
+        history.current.push(call);
         let packets = 0;
         setNight((n) => {
           const next = fold(n, result, call, people);
@@ -152,6 +214,13 @@ export default function Site({ recording, scenario, bench }: { recording: Record
     engine.current.warm().catch(() => undefined);
     setNight(initial);
     setBeat(0);
+    setResumed(false);
+    history.current = [];
+    try {
+      sessionStorage.removeItem("wk-night");
+    } catch {
+      /* nothing to forget */
+    }
     setCaption(null);
     setNotice(null);
     scrollToEl("#mission", { duration: 0.8 });
@@ -179,12 +248,14 @@ export default function Site({ recording, scenario, bench }: { recording: Record
           onSay={say}
           onAnswer={answer}
           onReset={reset}
+          resumed={resumed}
         />
         <Lyrics recording={recording} scenario={scenario} />
         <Numbers bench={bench} />
         <BreakIt scenario={scenario} engine={getEngine} />
       </main>
       <Footer />
+      <MiniPlayer started={started} time={night.time} line={caption ?? lastLine(night)} />
       <div className="grain" aria-hidden="true" />
     </>
   );
