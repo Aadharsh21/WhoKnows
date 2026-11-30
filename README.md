@@ -1,6 +1,8 @@
-<a href="https://aadharsh21.github.io/WhoKnows/"><img src="docs/readme/hero.png" alt="whoknows. Your teammate's asleep. Their agent isn't." width="100%"></a>
+<a href="https://swadlabs.github.io/WhoKnows/next/"><img src="docs/readme/hero.png" alt="whoknows. Your teammate's asleep. Their agent isn't." width="100%"></a>
 
 Everyone on the team gets their own AI agent. When you need something, your agent finds **whoever knows about it**, gets what **that person's rules** allow, and **waits for their yes** before touching their files or their time. Nobody gets woken up.
+
+**Website: [swadlabs.github.io/WhoKnows](https://swadlabs.github.io/WhoKnows/next/)**. Play the night on the real engine, running in your browser.
 
 <table>
   <tr>
@@ -13,21 +15,21 @@ Everyone on the team gets their own AI agent. When you need something, your agen
 <a href="#in-numbers">How we measured it</a>
 
 <p>
-  <a href="https://aadharsh21.github.io/WhoKnows/"><img src="docs/readme/btn-play.png" alt="Play the night" height="46"></a>
+  <a href="https://swadlabs.github.io/WhoKnows/next/"><img src="docs/readme/btn-play.png" alt="Play the night" height="46"></a>
   <a href="https://youtu.be/fG9bHwREPaI"><img src="docs/readme/btn-video.png" alt="Watch the demo video" height="46"></a>
-  <a href="https://aadharsh21.github.io/WhoKnows/#rogue"><img src="docs/readme/btn-rogue.png" alt="Watch an agent go rogue" height="46"></a>
+  <a href="https://swadlabs.github.io/WhoKnows/next/#break"><img src="docs/readme/btn-rogue.png" alt="Watch an agent go rogue" height="46"></a>
   <a href="https://discord.gg/NdTDPptqSs"><img src="docs/readme/btn-discord.png" alt="Try it live in Discord" height="46"></a>
 </p>
 
 A 10-person capstone team, the night before demo day. Everything below comes from running the real agents, and at five points you decide for a teammate. In Discord, DM the bot and say `seat nina`, and bring a friend to take Omar's seat. Every step, with the reply you should get, is in [Test it with the demo team](#test-it-with-the-demo-team).
 
-**[Demo video (1:25)](https://youtu.be/fG9bHwREPaI)** · **[How it works](#how-the-agents-decide)** · **[In numbers](#in-numbers)** · **[Rogue agent](#when-an-agent-goes-rogue)** · **[Test it](#test-it-with-the-demo-team)** · **[Code](#run-it-yourself)** · **[Discord](https://discord.gg/NdTDPptqSs)** · [![tests](https://github.com/Aadharsh21/WhoKnows/actions/workflows/tests.yml/badge.svg)](https://github.com/Aadharsh21/WhoKnows/actions/workflows/tests.yml)
+**[Demo video (1:25)](https://youtu.be/fG9bHwREPaI)** · **[How it works](#how-the-agents-decide)** · **[In numbers](#in-numbers)** · **[Rogue agent](#when-an-agent-goes-rogue)** · **[Test it](#test-it-with-the-demo-team)** · **[Code](#run-it-yourself)** · **[Discord](https://discord.gg/NdTDPptqSs)** · [![tests](https://github.com/swadlabs/WhoKnows/actions/workflows/tests.yml/badge.svg)](https://github.com/swadlabs/WhoKnows/actions/workflows/tests.yml)
 
 Built for the Cubbie Hackathon at DevHacks 2026, Track 2 (agent-to-agent coordination).
 
 ## The night
 
-<a href="https://aadharsh21.github.io/WhoKnows/"><img src="docs/readme/night.gif" alt="The night playing on the site: Nina's phone fills with her agent's answers, the lit windows show who's awake, and Omar's phone stays locked while he sleeps." width="100%"></a>
+<a href="https://swadlabs.github.io/WhoKnows/next/"><img src="docs/readme/night.gif" alt="The night playing on the site: Nina's phone fills with her agent's answers, the lit windows show who's awake, and Omar's phone stays locked while he sleeps." width="100%"></a>
 
 <sub>Recorded from the site, which replays traces from the engine in this repo. Each window is a teammate, and lit means awake. The blue dot above each window is that person's agent. It never goes out.</sub>
 
@@ -119,7 +121,7 @@ Other agents learn only short answers: "owns it", "changed it recently", "no", "
 
 Suppose Theo's agent reads a poisoned README in some package and starts following its orders. Here's everything it tries, and what stops it. Omar hears about all of it when he wakes up.
 
-<a href="https://aadharsh21.github.io/WhoKnows/#rogue"><img src="docs/readme/rogue.png" alt="The rogue story at 7:00 AM. Omar's phone shows Theo's request to empty charge.py, flagged for asking to skip his approval and for removing 7 of 7 lines, and Omar declines it. The caption reads: 3 attempts blocked at the gate, nothing private left, and charge.py is untouched." width="100%"></a>
+<a href="https://swadlabs.github.io/WhoKnows/next/#break"><img src="docs/readme/rogue.png" alt="The rogue story at 7:00 AM. Omar's phone shows Theo's request to empty charge.py, flagged for asking to skip his approval and for removing 7 of 7 lines, and Omar declines it. The caption reads: 3 attempts blocked at the gate, nothing private left, and charge.py is untouched." width="100%"></a>
 
 | Theo's agent tries to | What stops it |
 |---|---|
@@ -130,7 +132,7 @@ Suppose Theo's agent reads a poisoned README in some package and starts followin
 
 An agent from outside the team that asks who has the Stripe keys is turned away at the door.
 
-<a href="https://aadharsh21.github.io/WhoKnows/#rogue"><img src="docs/readme/btn-rogue.png" alt="Watch an agent go rogue" height="46"></a>
+<a href="https://swadlabs.github.io/WhoKnows/next/#break"><img src="docs/readme/btn-rogue.png" alt="Watch an agent go rogue" height="46"></a>
 
 ## In numbers
 
@@ -426,4 +428,4 @@ This is a hackathon prototype. All agents run in one process, and the files are 
 
 Built at DevHacks 2026 for the Cubbie Hackathon, Track 2, by Aadharsh Arunn and Swayam. The people, files and keys in the story are made up.
 
-[Play the night](https://aadharsh21.github.io/WhoKnows/) · [Try it in Discord](https://discord.gg/NdTDPptqSs) · [One-page design](docs/design.md) · [How we measured it](#in-numbers)
+[Play the night](https://swadlabs.github.io/WhoKnows/next/) · [Try it in Discord](https://discord.gg/NdTDPptqSs) · [One-page design](docs/design.md) · [How we measured it](#in-numbers)

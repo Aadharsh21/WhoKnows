@@ -35,7 +35,7 @@ const departure = localFont({
   preload: false,
 });
 
-const site = "https://aadharsh21.github.io/WhoKnows/";
+const site = `https://swadlabs.github.io${process.env.NEXT_PUBLIC_BASE_PATH ?? "/WhoKnows"}/`;
 
 export const metadata: Metadata = {
   metadataBase: new URL(site),
