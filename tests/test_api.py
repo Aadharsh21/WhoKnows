@@ -16,7 +16,7 @@ from test_auth import ENV, FakeProviders
 from test_members import SHOP, Source
 
 from whoknows.accounts import Accounts
-from whoknows.api import App, serve
+from whoknows.api import App, Limits, allow_list, serve, web_origin
 from whoknows.auth import SignIn
 
 JSON = {"Content-Type": "application/json"}
@@ -177,6 +177,116 @@ class ApiTests(unittest.TestCase):
         self.assertIn("rate limit", reply.body["error"])
 
 
+class Clock:
+    def __init__(self):
+        self.t = 1_000_000.0
+
+    def __call__(self):
+        return self.t
+
+
+class GuardTests(unittest.TestCase):
+    """What keeps one person, or one other site, from doing too much."""
+
+    WEB = "https://app.example.com"
+
+    def setUp(self):
+        self.accounts = Accounts(":memory:")
+        self.clock = Clock()
+
+    def tearDown(self):
+        self.accounts.close()
+
+    def app(self, **options):
+        signin = SignIn("https://whoknows.test", b"s" * 32, env=ENV, fetch=FakeProviders())
+        return App(self.accounts, signin, "https://whoknows.test", source_for=lambda c: Source("x", []),
+                   now=self.clock, **options)
+
+    def test_too_many_new_teams_is_a_429_that_wears_off(self):
+        maya = Browser(self.app())
+        maya.sign_in("github")
+        for i in range(5):
+            self.assertEqual(maya.go("POST", "/api/teams", {"name": f"T{i}"}).status, 201)
+        slow = maya.go("POST", "/api/teams", {"name": "one more"})
+        self.assertEqual(slow.status, 429)
+        self.assertIn("Retry-After", dict(slow.headers))
+        self.clock.t += 24 * 60 * 60
+        self.assertEqual(maya.go("POST", "/api/teams", {"name": "next day"}).status, 201)
+
+    def test_each_person_has_their_own_allowance(self):
+        app = self.app(limits=Limits({"ask": (2, 60), "team": (9, 60), "invite": (9, 60),
+                                      "connect": (9, 60), "join": (9, 60)}, now=self.clock))
+        maya, sam = Browser(app), Browser(app)
+        maya.sign_in("github")
+        sam.sign_in("google")
+        team = maya.go("POST", "/api/teams", {"name": "Shop"}).body["id"]
+        sam.go("POST", "/api/join", {"code": maya.go("POST", f"/api/teams/{team}/invites").body["code"]})
+        maya.go("POST", f"/api/teams/{team}/connections", {"repo": "acme/shop"})
+        ask = lambda who: who.go("POST", f"/api/teams/{team}/ask", {"question": "who knows x?"}).status
+        self.assertEqual([ask(maya), ask(maya), ask(maya)], [200, 200, 429])
+        self.assertEqual(ask(sam), 200)
+
+    def test_guessing_invite_codes_is_slowed_down(self):
+        maya = Browser(self.app())
+        maya.sign_in("github")
+        tries = [maya.go("POST", "/api/join", {"code": f"guess{i}"}).status for i in range(11)]
+        self.assertEqual(tries[-1], 429)
+
+    def test_only_the_people_on_the_list_get_in(self):
+        app = self.app(allow=allow_list("mayac, someone@else.com"))
+        self.assertEqual(Browser(app).sign_in("github").status, 302)   # MayaC, by login
+        self.assertEqual(Browser(app).sign_in("google").status, 403)   # sam@example.com isn't listed
+        self.assertEqual(Browser(self.app(allow=allow_list("@example.com"))).sign_in("google").status, 302)
+        self.assertEqual(allow_list(""), set())
+
+    def test_the_web_app_gets_a_one_time_code_then_a_token(self):
+        app = self.app(web=self.WEB)
+        browser = Browser(app)
+        start = browser.go("GET", f"/auth/github/start?next={urllib.parse.quote(self.WEB + '/teams')}")
+        state = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(dict(start.headers)["Location"]).query))["state"]
+        back = browser.go("GET", f"/auth/github/callback?state={state}&code=good-code")
+        page = dict(back.headers)["Location"]
+        self.assertTrue(page.startswith(self.WEB + "/teams?wk_code="))
+        self.assertNotIn("wk_session", browser.cookies)  # the web app signs in with a token, not this cookie
+        code = page.split("wk_code=")[1]
+        cross = {"Origin": self.WEB, **JSON}
+        traded = app.handle("POST", "/api/session", cross, json.dumps({"code": code}).encode())
+        self.assertEqual(dict(traded.headers)["Access-Control-Allow-Origin"], self.WEB)
+        me = app.handle("GET", "/api/me", {"Origin": self.WEB, "Authorization": f"Bearer {traded.body['token']}"})
+        self.assertEqual(me.body["user"]["name"], "Maya Chen")
+        again = app.handle("POST", "/api/session", cross, json.dumps({"code": code}).encode())
+        self.assertEqual(again.status, 400)  # one time only
+
+    def test_an_old_code_is_no_good(self):
+        app = self.app(web=self.WEB)
+        browser = Browser(app)
+        start = browser.go("GET", f"/auth/github/start?next={urllib.parse.quote(self.WEB + '/')}")
+        state = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(dict(start.headers)["Location"]).query))["state"]
+        code = dict(browser.go("GET", f"/auth/github/callback?state={state}&code=good-code").headers)["Location"]
+        self.clock.t += 120
+        reply = app.handle("POST", "/api/session", JSON, json.dumps({"code": code.split("wk_code=")[1]}).encode())
+        self.assertEqual(reply.status, 400)
+
+    def test_only_the_web_app_may_read_answers_and_never_with_cookies(self):
+        app = self.app(web=self.WEB)
+        ok = app.handle("OPTIONS", "/api/teams", {"Origin": self.WEB})
+        self.assertEqual(ok.status, 204)
+        headers = dict(ok.headers)
+        self.assertEqual(headers["Access-Control-Allow-Origin"], self.WEB)
+        self.assertNotIn("Access-Control-Allow-Credentials", headers)
+        self.assertEqual(app.handle("OPTIONS", "/api/teams", {"Origin": "https://evil.example"}).status, 403)
+        evil = app.handle("GET", "/api/health", {"Origin": "https://evil.example"})
+        self.assertNotIn("Access-Control-Allow-Origin", dict(evil.headers))
+        self.assertEqual(self.app().handle("OPTIONS", "/api/teams", {"Origin": self.WEB}).status, 403)
+
+    def test_the_web_origin_setting_is_checked(self):
+        self.assertEqual(web_origin("https://app.example.com/"), "https://app.example.com")
+        self.assertIsNone(web_origin(""))
+        for bad in ("http://app.example.com", "https://app.example.com/path", "*"):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                web_origin(bad)
+
+
 class ServerTests(unittest.TestCase):
     def test_the_real_server_answers_over_http(self):
         accounts = Accounts(":memory:")
@@ -191,6 +301,10 @@ class ServerTests(unittest.TestCase):
             with self.assertRaises(urllib.error.HTTPError) as ctx:
                 urllib.request.urlopen(base + "/api/me")
             self.assertEqual(ctx.exception.code, 401)
+            with self.assertRaises(urllib.error.HTTPError) as ctx:  # no web app set, so no other site may ask
+                urllib.request.urlopen(urllib.request.Request(base + "/api/me", method="OPTIONS",
+                                                              headers={"Origin": "https://evil.example"}))
+            self.assertEqual(ctx.exception.code, 403)
         finally:
             server.shutdown()
             server.server_close()
