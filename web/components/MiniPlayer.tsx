@@ -78,7 +78,7 @@ export default function MiniPlayer({ started, time, line }: { started: boolean; 
       <span className={s.clock}>{time}</span>
       <span className={s.line}>{line}</span>
       <span className={s.back}>
-        <ArrowUp size={14} strokeWidth={1.75} aria-hidden="true" /> Back to the mission
+        <ArrowUp size={14} strokeWidth={1.75} aria-hidden="true" /> Back to the demo
       </span>
     </button>
   );

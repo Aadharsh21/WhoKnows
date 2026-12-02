@@ -5,20 +5,23 @@ import { gsap, reduced, scrollToEl } from "@/lib/motion";
 import { exit, move, reveal, T } from "@/lib/ease";
 import s from "./Header.module.css";
 
-export const REPO = "https://github.com/swadlabs/WhoKnows";
-export const DISCORD = "https://discord.gg/NdTDPptqSs";
-export const VIDEO = "https://youtu.be/fG9bHwREPaI";
+import { ANCHOR_ALIASES, DOCS, PRIVACY, REPO, SLACK_INSTALL, SLACK_LIVE, VIDEO } from "@/lib/links";
 
 const LINKS = [
-  { href: "#mission", label: "Play the night" },
+  { href: "#mission", label: "Play the demo" },
+  { href: "#how", label: "What it does" },
   { href: "#night", label: "Every message" },
   { href: "#numbers", label: "The numbers" },
-  { href: "#break", label: "Break the gate" },
+  { href: "#break", label: "Break it" },
+  { href: "#get", label: "Get WhoKnows" },
+  { href: "#faq", label: "Questions" },
 ];
 const OUT = [
-  { href: REPO, label: "GitHub" },
-  { href: DISCORD, label: "Discord" },
-  { href: VIDEO, label: "Demo video" },
+  ...(SLACK_LIVE ? [{ href: SLACK_INSTALL, label: "Add to Slack", out: true }] : []),
+  { href: REPO, label: "GitHub", out: true },
+  { href: DOCS, label: "Docs", out: true },
+  { href: VIDEO, label: "Demo video", out: true },
+  { href: PRIVACY, label: "Privacy", out: false },
 ];
 
 /** The fixed header: the wordmark and Menu, drawn in difference so it reads on paper, night and the field.
@@ -90,6 +93,19 @@ export default function Header() {
     };
   }, []);
 
+  // Old anchors keep working (#rogue went to Break it, #demo and #day are short names): rewrite and scroll there.
+  useEffect(() => {
+    const follow = () => {
+      const to = ANCHOR_ALIASES[location.hash];
+      if (!to || !document.querySelector(to)) return;
+      history.replaceState(null, "", to);
+      setTimeout(() => scrollToEl(to, { duration: reduced() ? 0 : 1.2 }), 60);
+    };
+    follow();
+    window.addEventListener("hashchange", follow);
+    return () => window.removeEventListener("hashchange", follow);
+  }, []);
+
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape" && open) {
@@ -117,9 +133,14 @@ export default function Header() {
         <a href="#top" className={s.mark} aria-label="WhoKnows, back to the top">
           whoknows<span>.</span>
         </a>
-        <button ref={button} type="button" className={s.menuBtn} aria-expanded={open} aria-controls="menu" onClick={() => setOpen((o) => !o)}>
+        <span className={s.right}>
+          <a href="#get" className={s.get} onClick={(e) => go(e, "#get")} hidden={open}>
+            Get WhoKnows
+          </a>
+          <button ref={button} type="button" className={s.menuBtn} aria-expanded={open} aria-controls="menu" onClick={() => setOpen((o) => !o)}>
           {open ? "Close" : "Menu"}
-        </button>
+          </button>
+        </span>
       </header>
 
       <div id="menu" ref={panel} className={s.panel} hidden role="dialog" aria-modal="true" aria-label="Menu">
@@ -136,7 +157,7 @@ export default function Header() {
           <ul>
             {OUT.map((l) => (
               <li key={l.href}>
-                <a href={l.href} target="_blank" rel="noreferrer">
+                <a href={l.href} {...(l.out ? { target: "_blank", rel: "noreferrer" } : {})}>
                   <span data-menu-link="">{l.label}</span>
                 </a>
               </li>
@@ -147,7 +168,7 @@ export default function Header() {
           whoknows.
         </p>
         <div className={s.panelFoot}>
-          <span>Built in 36 hours at DevHacks 2026</span>
+          <span>Started at DevHacks 2026</span>
           <span>Aadharsh Arunn and Swayam Vinod Sugandhi</span>
         </div>
       </div>

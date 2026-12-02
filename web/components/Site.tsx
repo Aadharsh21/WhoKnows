@@ -17,13 +17,15 @@ import Numbers from "./Numbers";
 import Lyrics from "./Lyrics";
 import BreakIt from "./BreakIt";
 import Footer from "./Footer";
+import WhatItDoes from "./WhatItDoes";
+import GetIt from "./GetIt";
+import Faq from "./Faq";
 import MiniPlayer from "./MiniPlayer";
 import CursorHint from "./CursorHint";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const norm = (t: string) => t.trim().toLowerCase().replace(/[?.!]+$/, "");
-const fmt = (n: number) => n.toLocaleString("en-US");
 
 /** The last thing said on the visitor's phone, cut to its first sentence, for the mini player. */
 function lastLine(night: NightState) {
@@ -62,7 +64,9 @@ export default function Site({ recording, scenario, bench }: { recording: Record
     }
   };
   const arms = bench.main.arms;
-  const fact = { chat: fmt(arms.group_chat.night_pings), whoknows: fmt(arms.whoknows.night_pings) };
+  // The hero's fact: people notified per question, from the benchmark (29.0 and 1.23 today).
+  const one = (v: number) => (Math.round(v * 10) / 10).toLocaleString("en-US");
+  const fact = { channel: one(arms.group_chat.notified_per_question), whoknows: one(arms.whoknows.notified_per_question) };
 
   // Start Python when the visitor gets near something that may need it (the mission or Break it), not on every
   // page load: downloading and compiling the engine (about 10 MB) slowed the first seconds on laptops. The scripted
@@ -164,7 +168,7 @@ export default function Site({ recording, scenario, bench }: { recording: Record
       try {
         await job();
       } catch {
-        setNotice("The engine couldn't load in this browser, so only the recorded path works here. Try the Discord sandbox for the full thing.");
+        setNotice("The engine couldn't load in this browser, so only the recorded path works here. Another browser, or a clone from GitHub, runs the full thing.");
       } finally {
         setBusy(false);
       }
@@ -272,9 +276,12 @@ export default function Site({ recording, scenario, bench }: { recording: Record
           onReset={reset}
           resumed={resumed}
         />
+        <WhatItDoes />
         <Lyrics recording={recording} mine={mine} scenario={scenario} />
         <Numbers bench={bench} />
         <BreakIt scenario={scenario} engine={getEngine} />
+        <GetIt />
+        <Faq />
       </main>
       <Footer />
       <MiniPlayer started={started} time={night.time} line={caption ?? lastLine(night)} />

@@ -121,3 +121,19 @@
   font-size: 1.25rem;
   color: var(--night-ink);
 }
+
+/* The word line can be pulled (ScrollMarquee pullable): sideways drags are ours, vertical ones still scroll. */
+.marquee[data-pullable] {
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+@media (pointer: fine) {
+  .marquee[data-pullable] {
+    cursor: grab;
+  }
+  .marquee[data-pulling],
+  .marquee[data-pulling] a {
+    cursor: grabbing;
+  }
+}

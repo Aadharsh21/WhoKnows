@@ -6,27 +6,29 @@ import { gsap, ScrollTrigger, scrollToEl } from "@/lib/motion";
 import { move, reveal, T } from "@/lib/ease";
 import FieldWindow from "./FieldWindow";
 import Wordmark, { type WordmarkHandle } from "./Wordmark";
-import { REPO } from "./Header";
+import { HEADLINE, REPO } from "@/lib/links";
 import s from "./Hero.module.css";
 
+// Each one is something the engine really does (plan 9.3).
 const TICKER = [
-  "who knows the payments code?",
-  "nobody gets woken",
-  "every answer comes with its source",
-  "held until 7:00 am",
+  "who wrote this?",
+  "answers come with their source",
+  "your files stay yours",
+  "held until they're free",
   "sent only to the people it affects",
+  "lets your teammates sleep",
   "the real engine, running in your browser",
 ];
 
 const HAIRLINES = [
-  { href: "#mission", label: "Play the night" },
-  { href: "#night", label: "Every message" },
-  { href: "#numbers", label: "The numbers" },
-  { href: "#break", label: "Break the gate" },
-  { href: REPO, label: "Source code", out: true },
+  { href: "#mission", label: "Play the demo" },
+  { href: "#how", label: "What it does" },
+  { href: "#break", label: "Break it" },
+  { href: "#get", label: "Get WhoKnows" },
+  { href: REPO, label: "GitHub", out: true },
 ];
 
-export default function Hero({ fact, onStart }: { fact: { chat: string; whoknows: string }; onStart: () => void }) {
+export default function Hero({ fact, onStart }: { fact: { channel: string; whoknows: string }; onStart: () => void }) {
   const root = useRef<HTMLElement>(null);
   const arrow = useRef<HTMLAnchorElement>(null);
   const mark = useRef<WordmarkHandle>(null);
@@ -177,12 +179,14 @@ export default function Hero({ fact, onStart }: { fact: { chat: string; whoknows
         ))}
       </div>
 
-      <h1 id="hero-title" className={s.title}>
+      {/* Line 1 is the question every engineer asks; line 2, the answer, is the name (plan 8.2). The size is set from
+          line 1's length, so a different headline still fits the screen. */}
+      <h1 id="hero-title" className={s.title} style={{ ["--chars" as string]: HEADLINE.length }}>
         <span className={s.line1} data-line="1" data-depth="0.12">
-          <span data-line-inner="">At 1:07 AM,</span>
+          <span data-line-inner="">{HEADLINE}</span>
         </span>
         <span className={s.line2} data-line="2" data-depth="0.2">
-          <span data-line-inner="">who knows?</span>
+          <span data-line-inner="">WhoKnows.</span>
         </span>
       </h1>
 
@@ -210,16 +214,16 @@ export default function Hero({ fact, onStart }: { fact: { chat: string; whoknows
 
       <div className={s.action}>
         <p className={s.sub} data-hero-sub="">
-          Your teammates&apos; agents answer for them while they sleep.
+          Every engineer gets an agent. It answers from what they&apos;ve already written, and waits when they&apos;re busy.
         </p>
         <a ref={arrow} href="#mission" className={s.arrow} data-cursor="Start" onClick={start}>
           <svg viewBox="0 0 100 100" aria-hidden="true">
             <path data-arrow-path="" d="M14 86 L86 14 M34 14 H86 V66" />
           </svg>
-          <span>Start the mission</span>
+          <span>Play the demo</span>
         </a>
         <p className={s.fact} data-hero-sub="">
-          Group chat: <span className="num">{fact.chat}</span> night pings. WhoKnows: <span className="num">{fact.whoknows}</span>.
+          Post in #eng-help: <span className="num">{fact.channel}</span> people notified. Ask WhoKnows: <span className="num">{fact.whoknows}</span>.
         </p>
       </div>
 
