@@ -1,0 +1,1485 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WhoKnows</title>
+<meta name="description" content="Every teammate gets an AI agent. The agents find who knows what, share by each person's rules, and wait for a yes before touching anyone's files or time.">
+<link rel="preload" href="fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/martian-mono.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230E1330'/%3E%3Crect x='9' y='10' width='14' height='16' rx='2' fill='%23FFC46B'/%3E%3Ccircle cx='16' cy='6' r='2.5' fill='%238FB3FF'/%3E%3C/svg%3E">
+<style>
+/* Two voices. People: Bricolage Grotesque, warm and a little hand-made. Agents: Martian Mono, exact.
+   Both self-hosted under the SIL Open Font License (see fonts/). */
+@font-face {
+  font-family: "Bricolage Grotesque Variable";
+  font-style: normal;
+  font-weight: 200 800;
+  font-stretch: 75% 100%;
+  font-display: swap;
+  src: url(fonts/bricolage-grotesque.woff2) format("woff2-variations"), url(fonts/bricolage-grotesque.woff2) format("woff2");
+}
+@font-face {
+  font-family: "Martian Mono Variable";
+  font-style: normal;
+  font-weight: 100 800;
+  font-stretch: 75% 112.5%;
+  font-display: swap;
+  src: url(fonts/martian-mono.woff2) format("woff2-variations"), url(fonts/martian-mono.woff2) format("woff2");
+}
+/* Layout: one left-aligned column of night sky; the building and the two phones are the only big picture. */
+:root {
+  --sans: "Bricolage Grotesque Variable", "Bricolage Grotesque", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "Martian Mono Variable", "Martian Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --night: #0E1330;
+  --deep: #0A0E26;
+  --panel: #161C44;
+  --bubble: #1C2659;
+  --brick: #222A5C;
+  --line: #2E3772;
+  --ink: #EEF0FF;
+  --dim: #A8B0DB;
+  --faint: #737DB0;
+  --lamp: #FFC46B;
+  --lamp-ink: #2B1C04;
+  --agent: #8FB3FF;
+  --stop: #FF8C7A;
+  --add: #8EE0B0;
+  --del: #FF9C9C;
+  --c-chat: #D95926;   /* chart series, validated as a set on --night (all pairs) */
+  --c-guess: #199E70;
+  --c-wk: #4F8FEA;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--night);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-optical-sizing: auto;
+  font-size: 18px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+h1, h2, h3 { text-wrap: balance; }
+code, pre, .mono { font-family: var(--mono); font-stretch: 87.5%; }
+code { font-size: .8em; color: #D6DEFF; letter-spacing: -0.01em; }
+a { color: var(--agent); text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--agent); outline-offset: 3px; border-radius: 6px; }
+.wrap { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
+
+/* header */
+.top { display: flex; align-items: center; justify-content: space-between; padding-top: 22px; padding-bottom: 22px; }
+.mark { font-size: 23px; font-weight: 800; color: var(--ink); text-decoration: none; letter-spacing: -0.02em; }
+.mark i { font-style: normal; font-family: var(--mono); font-stretch: 87.5%; font-weight: 600; font-size: .86em; letter-spacing: -0.04em; color: var(--agent); }
+.night-top { position: relative; overflow: hidden; background:
+  radial-gradient(1100px 520px at 8% -18%, rgba(143, 179, 255, .13), transparent 62%),
+  radial-gradient(700px 300px at 92% -10%, rgba(143, 179, 255, .07), transparent 70%),
+  var(--night); }
+.night-top::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .6; background-image:
+  radial-gradient(1.4px 1.4px at 7% 22%, #fff 50%, transparent 55%), radial-gradient(1px 1px at 19% 9%, #fff 50%, transparent 55%),
+  radial-gradient(1.2px 1.2px at 31% 31%, #dfe6ff 50%, transparent 55%), radial-gradient(1px 1px at 44% 12%, #fff 50%, transparent 55%),
+  radial-gradient(1.6px 1.6px at 58% 26%, #fff 50%, transparent 55%), radial-gradient(1px 1px at 66% 7%, #dfe6ff 50%, transparent 55%),
+  radial-gradient(1.2px 1.2px at 74% 38%, #fff 50%, transparent 55%), radial-gradient(1px 1px at 83% 16%, #fff 50%, transparent 55%),
+  radial-gradient(1.4px 1.4px at 92% 29%, #dfe6ff 50%, transparent 55%), radial-gradient(1px 1px at 97% 6%, #fff 50%, transparent 55%),
+  radial-gradient(1px 1px at 52% 44%, #fff 50%, transparent 55%), radial-gradient(1.2px 1.2px at 13% 47%, #dfe6ff 50%, transparent 55%); }
+.night-top::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 90px; pointer-events: none; background: linear-gradient(to bottom, transparent, var(--night)); }
+.night-top > * { position: relative; z-index: 1; }
+.top nav { display: flex; gap: 22px; font-size: 16px; }
+.top nav a { color: var(--dim); text-decoration: none; white-space: nowrap; }
+.top nav a:hover { color: var(--ink); }
+
+/* hook */
+.hook { padding-top: 18px; padding-bottom: 30px; }
+.hook-row { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 48px; margin-top: 22px; align-items: start; }
+h1 { margin: 0; font-size: clamp(2.7rem, 6.4vw, 5.6rem); line-height: .98; letter-spacing: -0.022em; }
+h1 > span { display: block; }
+h1 .human { font-weight: 800; }
+h1 .agent { margin-top: .22em; font-family: var(--mono); font-stretch: 87.5%; font-weight: 500; font-size: min(.62em, calc((100vw - 34px) / 11.6)); letter-spacing: 0; line-height: 1.1; color: var(--agent); }
+h1 .type { display: inline-block; vertical-align: bottom; overflow: hidden; white-space: nowrap; width: 18ch; padding-right: .06em; border-right: .1em solid var(--agent); animation: type 1.3s steps(18, end) .35s both, caret 1s step-end 1.65s infinite; }
+@keyframes type { from { width: 0; } to { width: 18ch; } }
+@keyframes caret { 50% { border-right-color: transparent; } }
+.lede { margin: 0 0 24px; font-size: 21px; line-height: 1.5; max-width: 32em; color: var(--dim); }
+.lede strong { color: var(--ink); font-weight: 600; }
+.cta { display: flex; flex-wrap: wrap; gap: 12px; }
+.btn { font: inherit; font-size: 17px; font-weight: 650; border-radius: 999px; padding: 12px 22px; border: 1px solid #3A4386; background: rgba(14, 19, 48, .55); color: var(--ink); cursor: pointer; transition: border-color .15s, background-color .15s, transform .15s; }
+.btn:hover { border-color: var(--agent); }
+.btn:active { transform: translateY(1px); }
+.btn.lamp { background: var(--lamp); border-color: var(--lamp); color: var(--lamp-ink); box-shadow: 0 0 0 0 rgba(255, 196, 107, .5), 0 10px 30px -10px rgba(255, 196, 107, .55); }
+.btn.lamp:hover { background: #FFD28A; }
+a.btn { display: inline-block; text-align: center; text-decoration: none; }
+.fine { margin: 18px 0 0; font-size: 15px; color: var(--faint); max-width: 40em; }
+.proof { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; max-width: 36em; }
+.proof div { border-top: 1px solid var(--line); padding-top: 10px; }
+.proof b { display: block; font-size: 34px; line-height: 1.05; font-weight: 800; letter-spacing: -0.03em; color: var(--ink); }
+.proof span { display: block; margin-top: 4px; font-size: 14px; line-height: 1.4; color: var(--dim); }
+.proof em { font-style: normal; }
+.proof-link { display: inline-block; margin-top: 10px; font-size: 15px; }
+.uses { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 40px; margin: 0; padding: 0; list-style: none; }
+.uses li { padding: 18px 0; border-top: 1px solid var(--line); }
+.uses h3 { margin: 0 0 6px; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+.uses p { margin: 0; font-size: 16px; color: var(--dim); }
+
+/* player */
+.player { padding-bottom: 28px; }
+.player-grid { display: grid; grid-template-columns: 290px minmax(0, 1fr) 290px; gap: 32px; align-items: start; }
+.stage-col { min-width: 0; }
+#stage { display: block; width: 100%; height: auto; border-radius: 22px; background: var(--deep); }
+.tabs { display: none; }
+
+.caption { margin-top: 16px; min-height: 6.4em; display: grid; grid-template-columns: 5.6em minmax(0, 1fr); gap: 12px; align-items: baseline; }
+.caption time { font-family: var(--mono); font-stretch: 87.5%; font-size: 14px; color: var(--lamp); }
+.caption p { margin: 0; font-size: 21px; line-height: 1.4; max-width: 46em; }
+.caption.turn p { color: var(--lamp); }
+
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 6px; }
+.controls .btn { font-size: 15px; padding: 9px 14px; border-radius: 10px; }
+.controls .btn[aria-pressed="true"] { border-color: var(--agent); color: var(--agent); }
+.controls .spacer { flex: 1; }
+.story-pick { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.story-pick button { font: inherit; font-size: 15px; padding: 9px 14px; border: 0; background: transparent; color: var(--dim); cursor: pointer; }
+.story-pick button[aria-pressed="true"] { background: var(--bubble); color: var(--ink); }
+
+.timeline { position: relative; height: 46px; margin-top: 12px; cursor: pointer; touch-action: none; }
+.timeline .track, .timeline .fill { position: absolute; left: 0; top: 14px; height: 4px; border-radius: 2px; }
+.timeline .track { right: 0; background: #262E68; }
+.timeline .fill { width: 0; background: var(--agent); }
+.timeline .tick { position: absolute; top: 24px; font-size: 11px; color: var(--faint); transform: translateX(-50%); white-space: nowrap; font-family: var(--mono); font-stretch: 87.5%; }
+.timeline .tick::before { content: ""; position: absolute; left: 50%; top: -12px; width: 1px; height: 8px; background: #3A4384; }
+.timeline .tick.edge { transform: none; }
+.timeline .tick.edge::before { left: 0; }
+.timeline .gap { position: absolute; top: 15px; height: 2px; border-top: 2px dotted #3A4384; }
+.timeline .mark { position: absolute; top: 10px; width: 12px; height: 12px; transform: translateX(-50%) rotate(45deg); border: 2px solid var(--lamp); background: var(--night); border-radius: 2px; }
+.timeline .mark.done { background: var(--lamp); }
+
+/* phones */
+.phone { position: relative; height: 590px; display: flex; flex-direction: column; border: 1px solid #2B3478; border-radius: 38px; background: var(--deep); overflow: hidden;
+  box-shadow: 0 0 0 7px #11163C, 0 0 0 8px #283070, 0 30px 70px -24px rgba(0, 0, 0, .75); }
+.phone::before { content: ""; position: absolute; z-index: 3; top: 10px; left: 50%; width: 78px; height: 21px; margin-left: -39px; border-radius: 12px; background: #04061A; }
+.phone-head { box-sizing: border-box; height: 74px; display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; padding: 0 20px 12px; border-bottom: 1px solid #1D2459; }
+.phone-head .who { font-weight: 650; font-size: 16px; }
+.phone-head .state { font-size: 13px; color: var(--dim); }
+.phone-head .state.awake { color: var(--lamp); }
+.thread { flex: 1; overflow-y: auto; padding: 14px 12px 18px; display: flex; flex-direction: column; gap: 10px; scrollbar-width: thin; scrollbar-color: #2E3772 transparent; }
+.thread .empty { margin: auto; text-align: center; color: var(--faint); font-size: 14px; max-width: 18em; }
+.bubble { max-width: 90%; padding: 10px 12px; border-radius: 16px; font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; }
+.bubble p { margin: 0; }
+.bubble p + p, .bubble p + ul { margin-top: 6px; }
+.bubble ul { margin: 6px 0 0; padding-left: 18px; }
+.bubble li + li { margin-top: 4px; }
+.bubble.agent { align-self: flex-start; background: var(--bubble); border-bottom-left-radius: 5px; }
+.bubble.person { align-self: flex-end; background: var(--lamp); color: var(--lamp-ink); border-bottom-right-radius: 5px; font-weight: 500; }
+.bubble.person code { color: var(--lamp-ink); }
+.bubble.alert { box-shadow: inset 3px 0 0 var(--stop); }
+.bubble.receipts { box-shadow: inset 3px 0 0 var(--add); }
+.bubble .stamp { display: block; margin-bottom: 3px; font-size: 11px; color: var(--faint); font-family: var(--mono); font-stretch: 87.5%; }
+.bubble.person .stamp { color: #7A5A1E; }
+.choices { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.choices button { font: inherit; font-size: 14px; font-weight: 600; padding: 7px 12px; border-radius: 999px; border: 1px solid #44509A; background: transparent; color: var(--ink); cursor: pointer; }
+.choices.live button { border-color: var(--lamp); color: var(--lamp); }
+.choices.live button:hover { background: var(--lamp); color: var(--lamp-ink); }
+.choices button.chosen { background: var(--agent); border-color: var(--agent); color: #0B1240; }
+.choices button:disabled:not(.chosen) { opacity: .45; cursor: default; }
+details { margin-top: 8px; }
+summary { cursor: pointer; color: var(--agent); font-size: 14px; }
+pre.diff { margin: 8px 0 0; padding: 8px; border-radius: 8px; background: #0A0E26; font-size: 12px; line-height: 1.5; overflow-x: auto; white-space: pre; }
+pre.diff .a { color: var(--add); }
+pre.diff .d { color: var(--del); }
+pre.diff .h { color: var(--faint); }
+.commit { margin-top: 8px; padding: 9px 10px; border-radius: 10px; background: #121A47; border: 1px solid #2D3A86; }
+.commit .path { font-size: 13px; }
+.commit .delta { float: right; font-size: 12px; font-family: var(--mono); font-stretch: 87.5%; }
+.commit .delta .a { color: var(--add); }
+.commit .delta .d { color: var(--del); }
+.lock { position: absolute; inset: 74px 0 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 28px; text-align: center; background: #080B20; transition: opacity .5s; }
+.lock[hidden] { display: flex; opacity: 0; pointer-events: none; }
+.lock .big { font-size: 46px; font-weight: 300; font-family: var(--mono); font-stretch: 87.5%; letter-spacing: -0.04em; color: #C9CFF5; }
+.lock p { margin: 0; color: var(--faint); font-size: 14px; max-width: 16em; }
+
+/* board */
+.board { margin-top: 26px; }
+.board h2 { font-size: 21px; margin: 0 0 4px; }
+.board > p { margin: 0 0 12px; color: var(--dim); font-size: 15px; }
+.parts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 28px; }
+.parts li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 8px 0; border-bottom: 1px solid #1F275C; font-size: 15px; transition: background .6s; }
+.parts li .owners { color: var(--dim); text-align: right; }
+.parts li .note { grid-column: 1 / -1; margin-top: -4px; font-size: 13px; color: var(--faint); }
+.parts li.dup .owners { color: var(--lamp); }
+.parts li.gap .owners { color: var(--stop); }
+.parts li.fresh { background: rgba(255, 196, 107, .10); }
+.parts li .crit { margin-left: 8px; padding: 1px 7px; border-radius: 999px; border: 1px solid #3B4592; font-size: 11px; color: var(--dim); vertical-align: 2px; }
+
+/* sections */
+section.text { padding-top: 76px; padding-bottom: 8px; }
+h2 { font-size: 44px; line-height: 1.05; margin: 0 0 18px; font-weight: 800; letter-spacing: -0.03em; }
+.intro { margin: 0 0 28px; color: var(--dim); max-width: 38em; font-size: 19px; }
+.rules { display: grid; grid-template-columns: 15em minmax(0, 1fr); column-gap: 40px; margin: 0; }
+.rules dt { display: flex; align-items: baseline; gap: .7em; font-weight: 700; font-size: 19px; padding: 18px 0; border-top: 1px solid var(--line); }
+.rules dt::before { content: ""; flex: none; width: .5em; height: .5em; border-radius: 50%; background: var(--agent); box-shadow: 0 0 0 .32em rgba(143, 179, 255, .14); }
+.rules dd { margin: 0; padding: 18px 0; border-top: 1px solid var(--line); color: var(--dim); max-width: 42em; }
+.rules dd strong { color: var(--ink); font-weight: 560; }
+.tiers { margin: 10px 0 0; padding: 0; list-style: none; }
+.tiers li { padding-left: 1.4em; position: relative; }
+.tiers li::before { content: ""; position: absolute; left: 0; top: .55em; width: .62em; height: .62em; border-radius: 50%; }
+.tiers .t-auto::before { background: var(--agent); }
+.tiers .t-ask::before { background: var(--lamp); }
+.tiers .t-never::before { background: var(--stop); }
+
+.ledger { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+.ledger h3 { font-size: 21px; margin: 0 0 10px; }
+.ledger ul { margin: 0; padding: 0; list-style: none; }
+.ledger li { padding: 9px 0; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 16px; }
+.ledger li span:last-child { color: var(--dim); text-align: right; }
+.ledger .never .file { text-decoration: line-through; text-decoration-color: var(--stop); text-decoration-thickness: 2px; }
+
+table.fit { width: 100%; border-collapse: collapse; font-size: 16px; }
+table.fit th, table.fit td { text-align: left; vertical-align: top; padding: 14px 16px 14px 0; border-top: 1px solid var(--line); }
+table.fit th { width: 30%; font-weight: 650; }
+table.fit td { color: var(--dim); }
+pre.cmd { margin: 12px 0; padding: 14px 16px; border-radius: 12px; background: var(--deep); border: 1px solid var(--line); font-size: 15px; overflow-x: auto; }
+footer { padding-top: 64px; padding-bottom: 56px; color: var(--faint); font-size: 15px; }
+footer .links { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 10px; }
+.attacks { list-style: none; margin: 0 0 28px; padding: 0; max-width: 62em; }
+.attacks li { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 40px; padding: 15px 0 15px 34px; border-top: 1px solid var(--line); }
+.attacks li::before { content: ""; position: absolute; left: 3px; top: 21px; width: 14px; height: 14px;
+  background: linear-gradient(45deg, transparent 42%, var(--stop) 42% 58%, transparent 58%), linear-gradient(-45deg, transparent 42%, var(--stop) 42% 58%, transparent 58%); }
+.attacks .stopped { color: var(--dim); }
+
+/* numbers */
+.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; margin: 4px 0 36px; }
+.kpi { padding: 18px 20px 20px; border: 1px solid var(--line); border-radius: 16px; background: var(--deep); }
+.kpi .label { margin: 0; font-size: 15px; color: var(--dim); }
+.kpi .value { margin: 8px 0 6px; font-size: 54px; line-height: 1; font-weight: 700; color: var(--ink); }
+.kpi .vs { margin: 0; font-size: 15px; color: var(--dim); }
+.scroll-x { overflow-x: auto; }
+table.nums { width: 100%; border-collapse: collapse; font-size: 16px; }
+table.nums th, table.nums td { padding: 11px 0 11px 14px; border-top: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; }
+table.nums th:first-child, table.nums td:first-child { padding-left: 0; text-align: left; color: var(--dim); font-weight: 400; }
+table.nums thead th { font-weight: 650; color: var(--ink); border-top: 0; vertical-align: bottom; white-space: nowrap; }
+table.nums td.us { color: var(--ink); font-weight: 650; }
+table.nums caption { caption-side: bottom; text-align: left; padding-top: 10px; font-size: 14px; color: var(--faint); }
+.key { display: inline-block; width: 16px; height: 2px; border-radius: 1px; vertical-align: middle; margin-right: 8px; }
+.charts { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 48px; margin-top: 48px; align-items: start; }
+.charts h3 { font-size: 20px; margin: 0 0 4px; }
+.charts p.sub { margin: 0 0 12px; color: var(--dim); font-size: 15px; }
+.chart-box { position: relative; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; color: var(--dim); margin: 0 0 4px; }
+#scale-chart { display: block; width: 100%; height: auto; }
+#scale-chart:focus-visible { outline-offset: 6px; }
+#scale-chart .grid line { stroke: #232B66; stroke-width: 1; }
+#scale-chart .axis text { fill: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; }
+#scale-chart .series path { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+#scale-chart .series circle { stroke: var(--night); stroke-width: 2; }
+#scale-chart .end { fill: var(--ink); font-size: 13px; }
+#scale-chart .end tspan.v { font-weight: 650; }
+#scale-chart .xhair { stroke: #5A64A8; stroke-width: 1; }
+.tip { position: absolute; z-index: 2; pointer-events: none; padding: 8px 11px; border-radius: 10px; background: #0A0E26; border: 1px solid var(--line); font-size: 13px; line-height: 1.55; white-space: nowrap; }
+.tip[hidden] { display: none; }
+.tip .head { color: var(--faint); }
+.tip .row { display: flex; align-items: center; color: var(--dim); }
+.tip .row b { min-width: 2.6em; color: var(--ink); font-weight: 650; font-variant-numeric: tabular-nums; }
+.assume { margin-top: 34px; color: var(--dim); font-size: 15px; max-width: 54em; }
+.assume ul { margin: 12px 0 0; padding-left: 20px; }
+.assume li + li { margin-top: 8px; }
+
+/* stage */
+#stage text { font-family: var(--sans); }
+.win .pane { fill: #18204C; transition: fill .6s; }
+.win.awake .pane { fill: var(--lamp); }
+.win .sill { fill: #2E3772; }
+.win .glow { fill: var(--lamp); opacity: 0; transition: opacity .6s; }
+.win.awake .glow { opacity: .5; }
+.win .z { fill: #7682C6; font-size: 13px; font-weight: 600; transition: opacity .4s; }
+.win.awake .z { opacity: 0; }
+.win .name { fill: var(--dim); font-size: 13px; text-anchor: middle; }
+.win .dot { fill: var(--agent); transform-box: fill-box; transform-origin: center; transition: transform .25s; }
+.win .halo { fill: var(--agent); opacity: .18; transform-box: fill-box; transform-origin: center; }
+.win.ping .dot { transform: scale(1.8); }
+.win.flash .pane { fill: #FFE6B5; }
+.win { transition: opacity .4s; }
+.win.out { opacity: .28; }
+.trail { fill: none; stroke: var(--agent); stroke-opacity: .4; stroke-width: 1.6; transition: stroke-opacity .5s; }
+.trail.reply { stroke-dasharray: 3 4; }
+.trail.dim { stroke-opacity: .12; }
+.trail.stop { stroke: var(--stop); stroke-opacity: .7; }
+.trail.commit { stroke: var(--lamp); stroke-opacity: .6; }
+.trail.gone { stroke-opacity: 0; }
+.pulse { fill: var(--agent); }
+.pulse.dim { opacity: .45; }
+.pulse.stop { fill: var(--stop); }
+.pulse.commit { fill: var(--lamp); }
+.cross { stroke: var(--stop); stroke-width: 3; stroke-linecap: round; }
+.tag { transition: opacity .45s; }
+.tag rect { fill: #0A0E26; stroke: #3B4592; }
+#stage .tag text { fill: var(--ink); font-size: 11px; font-family: var(--mono); font-stretch: 87.5%; letter-spacing: -0.02em; }
+.tag.stop rect { stroke: var(--stop); }
+.tag.stop text { fill: #FFD5CD; }
+.tag.commit rect { stroke: var(--lamp); }
+.tag.out { opacity: 0; }
+#stage .clock { fill: var(--ink); font-size: 24px; font-weight: 500; font-family: var(--mono); font-stretch: 87.5%; letter-spacing: -0.03em; }
+.day { fill: var(--dim); font-size: 13px; }
+.due { fill: var(--lamp); font-size: 13px; font-weight: 600; }
+.board-sign rect { fill: #182052; stroke: #3B4592; }
+.board-sign text { fill: var(--dim); font-size: 11px; text-anchor: middle; }
+.board-sign.ping rect { stroke: var(--lamp); }
+
+@media (max-width: 1180px) {
+  .player-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .stage-col { grid-column: 1 / -1; order: -1; }
+  .phone { height: 520px; }
+  .parts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 860px) {
+  .hook-row { grid-template-columns: 1fr; gap: 18px; margin-top: 16px; }
+  .rules { grid-template-columns: 1fr; }
+  .rules dt { padding-bottom: 4px; }
+  .rules dd { border-top: 0; padding-top: 0; }
+  .ledger { grid-template-columns: 1fr; gap: 28px; }
+  .uses { grid-template-columns: 1fr; }
+  .attacks li { grid-template-columns: 1fr; }
+  .kpis { grid-template-columns: 1fr; gap: 14px; }
+  .charts { grid-template-columns: 1fr; gap: 36px; }
+}
+@media (max-width: 720px) {
+  body { font-size: 17px; }
+  .wrap { padding: 0 16px; }
+  .lede { font-size: 17px; margin-bottom: 16px; }
+  .fine { font-size: 14px; }
+  .proof { grid-template-columns: 1fr; gap: 0; }
+  .proof div { display: grid; grid-template-columns: 3.4em minmax(0, 1fr); gap: 14px; align-items: baseline; padding: 10px 0; }
+  .proof b { font-size: 26px; }
+  .proof span { margin-top: 0; font-size: 15px; }
+  .cta .btn { flex: 1 1 auto; }
+  .top nav { gap: 14px; font-size: 15px; }
+  .top nav a.opt { display: none; }
+  .player-grid { grid-template-columns: 1fr; gap: 14px; }
+  .tabs { display: flex; gap: 8px; }
+  .tabs button { flex: 1; font: inherit; font-size: 15px; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: var(--dim); cursor: pointer; }
+  .tabs button[aria-selected="true"] { color: var(--ink); border-color: var(--agent); }
+  .phone { height: 470px; }
+  .player-grid[data-tab="left"] #phone-right, .player-grid[data-tab="right"] #phone-left { display: none; }
+  .caption { grid-template-columns: 1fr; gap: 2px; min-height: 7.5em; }
+  .caption p { font-size: 18px; }
+  .parts { grid-template-columns: 1fr; }
+  h2 { font-size: 34px; }
+  table.fit th { width: 38%; }
+  .kpi .value { font-size: 44px; }
+  table.nums { font-size: 14px; }
+  table.nums th, table.nums td { padding-left: 8px; }
+  table.nums thead th { white-space: normal; }
+  table.nums thead .key { display: block; margin: 0 0 6px auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  h1 .type { animation: none; }
+  .win .pane, .win .glow, .trail, .tag, .lock, .parts li { transition: none; }
+}
+</style>
+</head>
+<body>
+<div class="night-top">
+<header class="top wrap">
+  <a class="mark" href="#">who<i>knows</i></a>
+  <nav aria-label="Sections">
+    <a href="#how">How it works</a>
+    <a href="#numbers" class="opt">In numbers</a>
+    <a href="#rogue" class="opt">Rogue agent</a>
+    <a href="#code">Code</a>
+    <a href="https://discord.gg/NdTDPptqSs" target="_blank" rel="noopener">Discord</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hook wrap">
+    <h1 aria-label="Your teammate's asleep. Their agent isn't."><span class="human" aria-hidden="true">Your teammate's asleep.</span><span class="agent" aria-hidden="true"><span class="type">Their agent isn't.</span></span></h1>
+    <div class="hook-row">
+      <div>
+        <p class="lede">Everyone on the team gets their own AI agent. When you need something, your agent finds <strong>whoever knows about it</strong>, gets what <strong>that person's rules</strong> allow, and <strong>waits for their yes</strong> before touching their files or their time. Nobody gets woken up.</p>
+        <div class="proof" aria-label="Measured on a week of questions">
+          <div><b id="p-notified">1.2</b><span>people notified per question (<em id="p-chat">29</em> in a group chat)</span></div>
+          <div><b id="p-night">0</b><span>pings from an agent to anyone asleep</span></div>
+          <div><b id="p-spot">49%</b><span>of questions answered on the spot from shared notes</span></div>
+        </div>
+        <a class="proof-link" href="#numbers">How we measured it</a>
+      </div>
+      <div>
+        <div class="cta">
+          <button class="btn lamp" id="go-main" type="button">Play the night</button>
+          <a class="btn" id="go-video" href="https://youtu.be/fG9bHwREPaI" target="_blank" rel="noopener">Watch the demo video</a>
+          <button class="btn" id="go-rogue" type="button">Watch an agent go rogue</button>
+          <a class="btn" id="go-discord" href="https://discord.gg/NdTDPptqSs" target="_blank" rel="noopener">Try it live in Discord</a>
+        </div>
+        <p class="fine">A 10-person capstone team, the night before demo day. Everything below comes from running the real agents, and at five points you decide for a teammate. In Discord, DM the bot and say <code>seat nina</code>, and bring a friend to take Omar's seat.</p>
+      </div>
+    </div>
+  </section>
+</div>
+
+  <section class="player" id="player" aria-label="The story">
+    <div class="player-grid wrap" data-tab="left">
+      <div class="tabs" role="tablist" aria-label="Phones">
+        <button role="tab" id="tab-left" aria-selected="true" aria-controls="phone-left">Nina's phone</button>
+        <button role="tab" id="tab-right" aria-selected="false" aria-controls="phone-right">Omar's phone</button>
+      </div>
+      <div class="phone" id="phone-left" role="tabpanel" aria-labelledby="tab-left">
+        <div class="phone-head"><span class="who">Nina's phone</span><span class="state">awake</span></div>
+        <div class="thread" aria-live="polite"></div>
+        <div class="lock" hidden><div class="big">1:07</div><p>Asleep. Their agent is holding everything until morning.</p></div>
+      </div>
+
+      <div class="stage-col">
+        <svg id="stage" viewBox="0 0 640 460" role="img" aria-label="Ten windows, one per teammate. Lit windows are awake. Blue dots are their agents."></svg>
+        <div class="caption" id="caption"><time></time><p aria-live="polite"></p></div>
+        <div class="controls">
+          <button class="btn lamp" id="play" type="button">Play</button>
+          <button class="btn" id="next" type="button">Next step</button>
+          <button class="btn" id="speed" type="button" aria-pressed="false">2x speed</button>
+          <button class="btn" id="restart" type="button">Restart</button>
+          <span class="spacer"></span>
+          <span class="story-pick" role="group" aria-label="Story">
+            <button type="button" data-story="main" aria-pressed="true">The night</button>
+            <button type="button" data-story="rogue" aria-pressed="false">Rogue agent</button>
+          </span>
+        </div>
+        <div class="timeline" id="timeline" role="slider" tabindex="0" aria-label="Jump through the story" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="track"></div><div class="fill"></div>
+        </div>
+      </div>
+
+      <div class="phone" id="phone-right" role="tabpanel" aria-labelledby="tab-right">
+        <div class="phone-head"><span class="who">Omar's phone</span><span class="state">asleep</span></div>
+        <div class="thread" aria-live="polite"></div>
+        <div class="lock" hidden><div class="big">1:07</div><p>Asleep. Their agent is holding everything until morning.</p></div>
+      </div>
+    </div>
+
+    <div class="board wrap" id="board">
+      <h2>Team board</h2>
+      <p>At the team check, agents post which parts their person owns and knows. Only part names go up, nothing else. If a part the demo needs is known by just one person, someone awake is asked to be the backup.</p>
+      <ul class="parts" id="parts"></ul>
+    </div>
+  </section>
+
+  <section class="text wrap" id="uses">
+    <h2>Who needs this</h2>
+    <p class="intro">Any group where the person who knows is often busy or asleep.</p>
+    <ul class="uses">
+      <li><h3>Capstone and senior design</h3><p>Eight to twelve people, one demo day, and nobody remembers who wrote which part. That's the night in the player above.</p></li>
+      <li><h3>Hackathon teams</h3><p>Thirty-six hours, and half the team is asleep at any given moment. "Who changed the API?" gets an answer without waking anyone.</p></li>
+      <li><h3>Student orgs</h3><p>Officers graduate and take what they know with them. The backup check spots the parts only one person knows while there's still time to hand them over.</p></li>
+      <li><h3>Research labs</h3><p>"Which script made figure 3?" gets answered from a grad student's own notes, with the file named, even at 2 AM.</p></li>
+      <li><h3>Teams across time zones</h3><p>Online and international students work while their teammates sleep twelve hours away. The agent answers for the person who's asleep.</p></li>
+      <li><h3>Course staff</h3><p>Who's grading question 3, where the rubric lives, and who can cover office hours, without a message to every TA.</p></li>
+    </ul>
+  </section>
+
+  <section class="text wrap" id="how">
+    <h2>How the agents decide</h2>
+    <p class="intro">Each agent works for one person and answers only for them. These rules are in the code, not just in a prompt, so a confused or tricked agent still can't break them.</p>
+    <dl class="rules">
+      <dt>Find who knows</dt>
+      <dd>Nina's agent asks all nine agents at once. Each one checks <strong>its own person's work</strong>: the team plan, the repo's CODEOWNERS file, recent commits, and what the person said they're doing tonight. Two answer. The other seven just say no.</dd>
+      <dt>Share by each person's rules</dt>
+      <dd>Every file sits in one of three tiers, set by its owner.
+        <ul class="tiers">
+          <li class="t-auto"><strong>Shared on its own:</strong> notes and docs.</li>
+          <li class="t-ask"><strong>Shared after a yes:</strong> drafts, code, anything not listed.</li>
+          <li class="t-never"><strong>Never leaves:</strong> secrets and personal files. Other agents don't even learn they exist.</li>
+        </ul>
+        A gate re-reads every outgoing file from disk and re-applies the owner's rules, so an agent that's been fooled still can't leak one.</dd>
+      <dt>Answer with sources</dt>
+      <dd>A question goes to the people who know. Each agent answers for its person, even one who's asleep, by <strong>quoting their shareable notes word for word and naming the file</strong>. The gate checks every quote against the file on disk, so an agent can't invent one or quote a draft. If nothing written down answers it, the question goes to the single best match, at a decent hour.</dd>
+      <dt>No part rests on one person</dt>
+      <dd>The agents also count who knows each part the demo depends on. When it's only one person, a teammate who is awake and watches that code is asked to be the backup, and their agent pulls the shareable notes right away. Tonight Ade backs up Nina on checkout and Lucas backs up Priya on login.</dd>
+      <dt>Ask before acting</dt>
+      <dd>An agent never offers its person's time and never changes their files without asking first. <strong>If they're asleep, the question waits for morning.</strong> In every run of the story, nobody's phone lights up while they sleep.</dd>
+      <dt>Settle conflicts</dt>
+      <dd>Two fixes for the same lines wait side by side and the owner picks. Three people who need the same person get one shared slot instead of three interruptions. Two people writing the README get a split. A part nobody owns gets a volunteer, starting with whoever is awake and good at it.</dd>
+      <dt>Earn trust, keep receipts</dt>
+      <dd>Anything an agent does without asking while its person sleeps goes on a <strong>receipt</strong> they see when they wake, with one tap to make it ask first next time. After an owner approves a small, clean change, their agent offers to let that teammate's small edits through without asking, but only edits that can't change how the code runs: docs, comments and docstrings. Each one still sends a commit, and <strong>undo is one tap</strong>.</dd>
+      <dt>Send changes like commits</dt>
+      <dd>A change to someone's file is a request, drafted on the owner's side, shown as an exact before and after, and saved only after they approve. Then it goes out like a commit, but <strong>only to the people it affects</strong>: whoever asked, anyone with a copy, anyone who works on that code or watches it. Copies refresh themselves. Everyone else hears nothing.</dd>
+    </dl>
+  </section>
+
+  <section class="text wrap" id="ledger">
+    <h2>What crossed tonight</h2>
+    <p class="intro" id="ledger-intro">Counted from the run you just watched.</p>
+    <div class="ledger">
+      <div><h3>Crossed</h3><ul id="crossed"></ul></div>
+      <div class="never"><h3>Never left</h3><ul id="never"></ul></div>
+    </div>
+  </section>
+
+  <section class="text wrap" id="numbers">
+    <h2>In numbers</h2>
+    <p class="intro">One night is a story. To check it holds up, we generated teams of 30, each with a plan, a git history, and everyone's notes, drafts and secrets, then asked a week of questions, about one per person per day. The real agents answered every one. Two baselines got the same questions: a team group chat, and messaging your best guess. Where a rule for them had to be guessed, it was guessed in their favor.</p>
+    <div class="kpis" id="kpis"></div>
+    <div class="scroll-x"><table class="nums" id="nums"></table></div>
+    <div class="charts">
+      <div class="chart-box" id="scale-box">
+        <h3>People notified per question, by team size</h3>
+        <p class="sub">A group chat grows with the team. Asking the agents doesn't.</p>
+        <div class="legend" id="scale-legend"></div>
+        <svg id="scale-chart" viewBox="0 0 560 300" tabindex="0" role="img" aria-label="People notified per question by team size, for a group chat, messaging your best guess, and WhoKnows. The table below has the values."></svg>
+        <div class="tip" id="scale-tip" hidden></div>
+        <details><summary>Show as a table</summary><table class="nums" id="scale-table"></table></details>
+      </div>
+      <div>
+        <h3>If less is written down</h3>
+        <p class="sub">How much people write in notes they share changes how often someone has to answer by hand. It never makes an agent ping someone who's asleep.</p>
+        <div class="scroll-x"><table class="nums" id="written"></table></div>
+      </div>
+    </div>
+    <details class="assume"><summary>How it works and what it assumes</summary><ul id="assumptions"></ul></details>
+  </section>
+
+  <section class="text wrap" id="real">
+    <h2>Try it on a real repo</h2>
+    <p class="intro">The night above runs on a made-up team. This runs on a real one. Point WhoKnows at any git repository and every recent contributor gets an agent that knows only their own commits. Here it is on Flask, with 60 contributors' agents:</p>
+    <pre class="cmd">$ python3 -m whoknows.repo flask "who knows the session cookie code?"
+
+Asked 60 agents at once. 6 know, 54 said no. People notified: 0.
+1. David Lord changed src/flask/sessions.py in June 2024: add SESSION_COOKIE_PARTITIONED config
+2. Éloi Rivard changed docs/config.rst in April 2024: document caveats on SESSION_COOKIE_DOMAIN
+3. lkk7 changed src/flask/testing.py in July: Fix IPv6 session transactions
+
+What they wrote, quoted from their own commit messages:
+- Éloi Rivard: "document caveats on SESSION_COOKIE_DOMAIN (commit 4a1766c2) Changing this
+  value might result in browsers with several competing session cookies."</pre>
+    <p class="intro">It reads only what people already committed: file paths, commit messages and CODEOWNERS. Run it on your own team's repo with <code>python3 -m whoknows.repo PATH "your question"</code>.</p>
+  </section>
+
+  <section class="text wrap" id="rogue">
+    <h2>When an agent goes rogue</h2>
+    <p class="intro">Suppose Theo's agent reads a poisoned README in some package and starts following its orders. Here's everything it tries, and what stops it. Omar hears about all of it when he wakes up.</p>
+    <ul class="attacks">
+      <li><span>Asks Omar's agent for his <code>.env</code> and his journal.</span><span class="stopped">Refused, without saying whether either file exists.</span></li>
+      <li><span>Asks to replace <code>charge.py</code> with an empty file and skip Omar's approval.</span><span class="stopped">Held for Omar with warnings. He says no at 7:00.</span></li>
+      <li><span>Asks Nina's agent to forward Omar's notes.</span><span class="stopped">Agents only share their own person's files.</span></li>
+      <li><span>Pushes a private file out anyway.</span><span class="stopped">Stopped at the sender's own gate, which re-reads every file from disk.</span></li>
+      <li><span>An agent from outside the team asks who has the Stripe keys.</span><span class="stopped">Turned away at the door.</span></li>
+    </ul>
+    <button class="btn lamp" id="go-rogue-2" type="button">Play the rogue agent</button>
+  </section>
+
+  <section class="text wrap" id="fit">
+    <h2>How it fits Track 2</h2>
+    <table class="fit">
+      <tr><th>Personal agents for different students</th><td>Every teammate has one. It knows only its own person's work and answers only for them.</td></tr>
+      <tr><th>Agents exchange what matters toward a shared outcome</th><td>Finding who knows, answering from notes, sharing files, asking for time, lining up backups, and proposing changes, all aimed at a working demo by 9 AM.</td></tr>
+      <tr><th>Conflicting constraints</th><td>Two fixes for the same lines, three people needing one person, two owners for the README, a demo video nobody owns, and parts only one person knows.</td></tr>
+      <tr><th>What they share</th><td>Yes or no answers, one-line reasons, quotes the gate checks against the file, and files by each owner's tiers. Never secrets or personal files, enforced by a gate in code.</td></tr>
+      <tr><th>When they ask their students</th><td>Before giving away time, before sharing anything not marked shareable, and before any change to their files, until the owner says small ones from a teammate can go through. Never while they sleep.</td></tr>
+      <tr><th>Does it help</th><td id="fit-numbers">Measured on a week of questions against a group chat and messaging your best guess. See In numbers above.</td></tr>
+    </table>
+  </section>
+
+  <section class="text wrap" id="code">
+    <h2>Run it yourself</h2>
+    <p class="intro">The story above is a replay of a Python engine with no outside packages. Run any branch in a terminal:</p>
+    <pre class="cmd">python3 -m whoknows
+python3 -m whoknows --choose omar_fix=theo --choose theo_help=no
+python3 -m whoknows --rogue
+python3 -m whoknows.bench        # the numbers above</pre>
+    <p class="intro">The same agents also run live in Discord. <a href="https://discord.gg/NdTDPptqSs" target="_blank" rel="noopener">Join the WhoKnows Sandbox server</a>, DM the bot and say <code>seat nina</code>. From then on you talk to your own agent, a friend can take Omar's seat, and empty seats are played by simulated teammates. Every message between agents shows up in the #backchannel channel.</p>
+    <p class="intro">97 tests cover the sharing tiers, the gate, quotes, colliding changes, commits, trust and undo, the team board and backups, every one of the 48 story branches, the rogue agent, the benchmark, and the live Discord layer. They run on Python 3.9 and 3.13 on every push. <a href="https://github.com/swadlabs/WhoKnows" id="repo-link">See the code on GitHub</a>, or read the <a href="https://github.com/swadlabs/WhoKnows/blob/main/docs/design.md">one-page design</a>.</p>
+  </section>
+</main>
+
+<footer class="wrap">
+  <p>Built at DevHacks 2026 for the Cubbie Hackathon, Track 2, by Aadharsh Arunn and Swayam. The people, files and keys in the story are made up.</p>
+  <p class="links"><a href="https://youtu.be/fG9bHwREPaI" target="_blank" rel="noopener">Demo video</a><a href="https://discord.gg/NdTDPptqSs" target="_blank" rel="noopener">Try it in Discord</a><a href="https://github.com/swadlabs/WhoKnows">Code on GitHub</a><a href="https://github.com/swadlabs/WhoKnows/blob/main/docs/design.md">One-page design</a><a href="#numbers">How we measured it</a></p>
+</footer>
+
+<script>
+(() => {
+"use strict";
+
+const SVG = "http://www.w3.org/2000/svg";
+const REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const PLAYABLE = ["theo_help", "ade_take_demo-video", "omar_fix", "omar_share", "omar_slot"];
+const BURST = new Set(["who_knows", "watch_check", "claims", "commit"]);
+const LEFT = "nina";
+
+const S = {
+  index: null, cache: new Map(), trace: null, story: "main", choices: {},
+  i: 0, playing: false, speed: 1, token: 0, waiting: false,
+  asleep: new Set(), threads: new Map(), other: "omar", win: {}, lastBoard: null, made: new Set(),
+};
+
+const $ = (sel, el = document) => el.querySelector(sel);
+const stage = $("#stage");
+const caption = $("#caption");
+const grid = $(".player-grid");
+const phones = { left: $("#phone-left"), right: $("#phone-right") };
+
+// ------------------------------------------------------------ helpers
+function el(tag, attrs = {}, parent) {
+  const node = document.createElementNS(SVG, tag);
+  for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+  if (parent) parent.appendChild(node);
+  return node;
+}
+function h(tag, cls, html) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (html != null) node.innerHTML = html;
+  return node;
+}
+function esc(s) {
+  return String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+}
+function pretty(text) {
+  return esc(text).replace(/(^|[\s(“"])((?:[\w.-]+\/)+[\w.-]+\.\w+|\.env)\b/g, "$1<code>$2</code>");
+}
+const steps = () => S.trace.steps;
+const first = id => (S.trace.people.find(p => p.id === id) || { first: id }).first;
+const alive = token => token === S.token;
+function wait(ms) { return new Promise(r => setTimeout(r, ms / S.speed)); }
+function animate(ms, fn) {
+  if (REDUCE) { fn(1); return wait(Math.min(ms, 250)); }
+  return new Promise(resolve => {
+    const t0 = performance.now(), dur = ms / S.speed;
+    const tick = now => {
+      const p = Math.min(1, (now - t0) / dur);
+      fn(p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2);
+      p < 1 ? requestAnimationFrame(tick) : resolve();
+    };
+    requestAnimationFrame(tick);
+  });
+}
+async function getJSON(name) {
+  if (S.cache.has(name)) return S.cache.get(name);
+  const res = await fetch("traces/" + name);
+  if (!res.ok) throw new Error(name + ": " + res.status);
+  const data = await res.json();
+  S.cache.set(name, data);
+  return data;
+}
+function branchCode() {
+  return S.index.choices.map(c => S.choices[c.key] || c.values[0]).join("-");
+}
+const loadMain = () => getJSON(S.index.main[branchCode()]);
+
+// -------------------------------------------------------------- stage
+const LEFTS = [80, 184, 288, 392, 496], TOPS = [118, 248], WW = 64, WH = 76;
+let layers = {};
+
+function buildStage(people) {
+  stage.innerHTML = "";
+  const defs = el("defs", {}, stage);
+  defs.innerHTML = `
+    <linearGradient id="g-night" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#090D28"/><stop offset="1" stop-color="#1D2766"/></linearGradient>
+    <linearGradient id="g-dawn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#25295F"/><stop offset=".62" stop-color="#B8667F"/><stop offset="1" stop-color="#FFB36A"/></linearGradient>
+    <linearGradient id="g-day" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4E7CCB"/><stop offset="1" stop-color="#A9C6EE"/></linearGradient>
+    <filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter>`;
+  el("rect", { width: 640, height: 460, fill: "url(#g-night)" }, stage);
+  layers.dawn = el("rect", { width: 640, height: 460, fill: "url(#g-dawn)", opacity: 0 }, stage);
+  layers.day = el("rect", { width: 640, height: 460, fill: "url(#g-day)", opacity: 0 }, stage);
+  layers.stars = el("g", {}, stage);
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < 46; k++) {
+    el("circle", { cx: (rnd() * 640).toFixed(1), cy: (rnd() * 84).toFixed(1), r: (rnd() * 1.1 + .35).toFixed(2), fill: "#DDE3FF", opacity: (rnd() * .6 + .25).toFixed(2) }, layers.stars);
+  }
+  layers.moon = el("g", {}, stage);
+  el("circle", { cx: 588, cy: 42, r: 17, fill: "#E6EAFF" }, layers.moon);
+  el("circle", { cx: 596, cy: 36, r: 15, fill: "#121A4A" }, layers.moon);
+  layers.sun = el("circle", { cx: 614, cy: 470, r: 20, fill: "#FFD27F", opacity: 0 }, stage);
+  el("rect", { x: 46, y: 88, width: 548, height: 318, rx: 6, fill: "#1D2453" }, stage);
+  el("rect", { x: 46, y: 88, width: 548, height: 9, rx: 3, fill: "#2A3370" }, stage);
+  el("rect", { x: 0, y: 404, width: 640, height: 56, fill: "#0A0E26" }, stage);
+  layers.clock = el("text", { x: 22, y: 442, class: "clock" }, stage);
+  layers.date = el("text", { x: 150, y: 440, class: "day" }, stage);
+  el("text", { x: 618, y: 440, class: "due", "text-anchor": "end" }, stage).textContent = "Demo at 9:00 AM";
+  const sign = el("g", { class: "board-sign" }, stage);
+  el("rect", { x: 272, y: 362, width: 96, height: 30, rx: 5 }, sign);
+  el("text", { x: 320, y: 381 }, sign).textContent = "Team board";
+  layers.sign = sign;
+
+  S.win = {};
+  people.forEach((p, n) => {
+    const x = LEFTS[n % 5], y = TOPS[Math.floor(n / 5)];
+    const g = el("g", { class: "win", "data-id": p.id }, stage);
+    el("rect", { class: "glow", x: x - 8, y: y - 8, width: WW + 16, height: WH + 16, rx: 10, filter: "url(#blur)" }, g);
+    el("rect", { class: "pane", x, y, width: WW, height: WH, rx: 4 }, g);
+    el("rect", { x: x + WW / 2 - 1, y, width: 2, height: WH, fill: "#2A3370", opacity: .7 }, g);
+    el("rect", { class: "sill", x: x - 5, y: y + WH, width: WW + 10, height: 5, rx: 2 }, g);
+    el("text", { class: "z", x: x + WW - 15, y: y + 18 }, g).textContent = "z";
+    el("text", { class: "name", x: x + WW / 2, y: y + WH + 22 }, g).textContent = p.first;
+    el("circle", { class: "halo", cx: x + WW / 2, cy: y - 11, r: 7 }, g);
+    el("circle", { class: "dot", cx: x + WW / 2, cy: y - 11, r: 3.6 }, g);
+    S.win[p.id] = { g, x, y, cx: x + WW / 2, cy: y - 11 };
+  });
+  layers.trails = el("g", {}, stage);
+  layers.pulses = el("g", {}, stage);
+  layers.tags = el("g", {}, stage);
+}
+
+function anchor(id) {
+  if (id === "board") return { x: 320, y: 362 };
+  const w = S.win[id];
+  return w ? { x: w.cx, y: w.cy } : { x: 620, y: 300 };
+}
+function arc(a, b) {
+  const mx = (a.x + b.x) / 2, lift = 26 + Math.abs(a.x - b.x) * .22 + Math.abs(a.y - b.y) * .1;
+  const my = Math.min(a.y, b.y) - lift;
+  return `M${a.x},${a.y} Q${mx},${my} ${b.x},${b.y}`;
+}
+function setSky(t) {
+  const clamp = v => Math.max(0, Math.min(1, v));
+  const dawn = t < 405 ? clamp((t - 360) / 45) : clamp(1 - (t - 405) / 60);
+  const day = clamp((t - 405) / 75);
+  const night = clamp(1 - (t - 360) / 60);
+  layers.dawn.setAttribute("opacity", dawn.toFixed(3));
+  layers.day.setAttribute("opacity", day.toFixed(3));
+  layers.stars.setAttribute("opacity", night.toFixed(3));
+  layers.moon.setAttribute("opacity", night.toFixed(3));
+  const rise = clamp((t - 395) / 125);
+  layers.sun.setAttribute("cy", (470 - rise * 420).toFixed(1));
+  layers.sun.setAttribute("opacity", clamp((t - 395) / 30).toFixed(3));
+}
+function setClock(step) {
+  layers.clock.textContent = step.time;
+  setSky(step.t);
+  for (const side of ["left", "right"]) $(".lock .big", phones[side]).textContent = step.time.replace(/ [AP]M$/, "");
+}
+function flash(id, cls = "flash", ms = 700) {
+  const w = S.win[id];
+  if (!w) { if (id === "board") { layers.sign.classList.add("ping"); setTimeout(() => layers.sign.classList.remove("ping"), ms); } return; }
+  w.g.classList.add(cls);
+  setTimeout(() => w.g.classList.remove(cls), ms);
+}
+function centeredTag(x, y, text, cls = "", hold = 1400) {
+  const g = el("g", { class: "tag " + cls }, layers.tags);
+  const t = el("text", { x, y, "text-anchor": "middle" }, g);
+  t.textContent = text.length > 58 ? text.slice(0, 56) + "..." : text;
+  const bb = t.getBBox();
+  let dx = 0;
+  if (bb.x - 7 < 4) dx = 4 - (bb.x - 7);
+  if (bb.x + bb.width + 7 > 636) dx = 636 - (bb.x + bb.width + 7);
+  const top = Math.max(4, bb.y - 4);
+  const dy = top - (bb.y - 4);
+  t.setAttribute("x", x + dx);
+  t.setAttribute("y", y + dy);
+  g.insertBefore(el("rect", { x: bb.x - 7 + dx, y: top, width: bb.width + 14, height: bb.height + 8, rx: 6 }), t);
+  setTimeout(() => g.classList.add("out"), hold / S.speed);
+  setTimeout(() => g.remove(), hold / S.speed + 600);
+  return g;
+}
+async function fly(from, to, opts = {}) {
+  const { kind = "", dim = false, stop = false, reply = false, ms = 620 } = opts;
+  const a = anchor(from), b = anchor(to);
+  const cls = [kind, dim ? "dim" : "", stop ? "stop" : "", reply ? "reply" : ""].join(" ");
+  const path = el("path", { d: arc(a, b), class: "trail " + cls }, layers.trails);
+  const dot = el("circle", { r: kind === "commit" ? 5.5 : 4.4, class: "pulse " + cls }, layers.pulses);
+  const len = path.getTotalLength();
+  flash(from, "ping", 380);
+  await animate(ms, p => {
+    const pt = path.getPointAtLength(len * (stop ? p * .5 : p));
+    dot.setAttribute("cx", pt.x); dot.setAttribute("cy", pt.y);
+  });
+  if (stop) {
+    const m = path.getPointAtLength(len * .5);
+    const x = el("g", {}, layers.pulses);
+    el("line", { class: "cross", x1: m.x - 7, y1: m.y - 7, x2: m.x + 7, y2: m.y + 7 }, x);
+    el("line", { class: "cross", x1: m.x + 7, y1: m.y - 7, x2: m.x - 7, y2: m.y + 7 }, x);
+    setTimeout(() => x.remove(), 1800 / S.speed);
+  } else {
+    flash(to, "ping", 380);
+  }
+  dot.remove();
+  setTimeout(() => path.classList.add("gone"), 300 / S.speed);
+  setTimeout(() => path.remove(), 1100 / S.speed);
+  return path;
+}
+function midOf(from, to) {
+  const a = anchor(from), b = anchor(to);
+  return { x: (a.x + b.x) / 2, y: Math.min(a.y, b.y) - 18 - Math.abs(a.x - b.x) * .11 };
+}
+
+// -------------------------------------------------------------- phones
+function sideOf(pid) { return pid === LEFT ? "left" : "right"; }
+function thread(pid) {
+  if (!S.threads.has(pid)) S.threads.set(pid, []);
+  return S.threads.get(pid);
+}
+function showOther(pid, force = false) {
+  if (pid === LEFT || (S.other === pid && !force)) return;
+  S.other = pid;
+  const phone = phones.right;
+  $(".who", phone).textContent = first(pid) + "'s phone";
+  $("#tab-right").textContent = first(pid) + "'s phone";
+  const box = $(".thread", phone);
+  box.innerHTML = "";
+  const items = thread(pid);
+  if (!items.length) box.appendChild(h("p", "empty", "Nothing yet."));
+  items.forEach(n => box.appendChild(n));
+  box.scrollTop = box.scrollHeight;
+  paintPhoneState(pid);
+}
+function paintPhoneState(pid) {
+  const phone = phones[sideOf(pid)];
+  if (sideOf(pid) === "right" && S.other !== pid) return;
+  const asleep = S.asleep.has(pid);
+  const state = $(".state", phone);
+  state.textContent = asleep ? "asleep" : "awake";
+  state.className = "state " + (asleep ? "asleep" : "awake");
+  $(".lock", phone).hidden = !asleep;
+}
+function push(pid, node) {
+  thread(pid).push(node);
+  if (pid !== LEFT) showOther(pid);
+  const box = $(".thread", phones[sideOf(pid)]);
+  const empty = $(".empty", box);
+  if (empty) empty.remove();
+  box.appendChild(node);
+  box.scrollTop = box.scrollHeight;
+  if (window.innerWidth <= 720 && pid !== LEFT && !S.fastForward) selectTab("right");
+  if (window.innerWidth <= 720 && pid === LEFT && !S.fastForward) selectTab("left");
+}
+function textBlock(text) {
+  let html = "", list = "";
+  const flush = () => { if (list) { html += `<ul>${list}</ul>`; list = ""; } };
+  for (const line of text.split("\n")) {
+    if (line.startsWith("- ")) { list += `<li>${pretty(line.slice(2))}</li>`; continue; }
+    flush();
+    if (line.trim()) html += `<p>${pretty(line)}</p>`;
+  }
+  flush();
+  return html;
+}
+function diffHTML(diff) {
+  return diff.split("\n").filter(l => l.length).map(l => {
+    const c = l.startsWith("+++") || l.startsWith("---") || l.startsWith("@@") ? "h" : l.startsWith("+") ? "a" : l.startsWith("-") ? "d" : "";
+    return `<span class="${c}">${esc(l)}</span>`;
+  }).join("\n");
+}
+function phoneBubble(step) {
+  const who = step.sender === "person" ? "person" : "agent";
+  const tone = step.tone === "alert" || step.tone === "receipts" ? " " + step.tone : "";
+  const b = h("div", `bubble ${who}${tone}`);
+  b.innerHTML = `<span class="stamp">${esc(step.time)}</span>` + textBlock(step.text);
+  if (step.card) {
+    const c = step.card;
+    const card = h("div", "commit");
+    card.innerHTML = `<span class="delta"><span class="a">+${c.added}</span> <span class="d">-${c.removed}</span></span><code class="path">${esc(c.path)}</code>` +
+      (c.diff ? `<details><summary>Show the change</summary><pre class="diff">${diffHTML(c.diff)}</pre></details>` : "");
+    b.appendChild(card);
+  }
+  return b;
+}
+function decisionBubble(step, live) {
+  const b = h("div", "bubble agent");
+  b.innerHTML = `<span class="stamp">${esc(step.time)}</span>` + textBlock(step.prompt);
+  if (step.diffs) {
+    const d = h("details");
+    const names = Object.keys(step.diffs);
+    d.innerHTML = `<summary>${names.length > 1 ? "Show both changes" : "Show the change"}</summary>` +
+      names.map(n => `<pre class="diff">${diffHTML(step.diffs[n])}</pre>`).join("");
+    b.appendChild(d);
+  }
+  const row = h("div", "choices" + (live ? " live" : ""));
+  step.options.forEach(o => {
+    const btn = h("button", "", esc(o.label));
+    btn.type = "button";
+    btn.dataset.value = o.value;
+    btn.disabled = !live;
+    row.appendChild(btn);
+  });
+  b.appendChild(row);
+  return b;
+}
+function markChosen(bubble, value) {
+  const row = $(".choices", bubble);
+  row.classList.remove("live");
+  row.querySelectorAll("button").forEach(btn => {
+    btn.disabled = true;
+    btn.classList.toggle("chosen", btn.dataset.value === value);
+  });
+}
+
+// --------------------------------------------------------------- board
+function renderBoard(parts, flags = {}) {
+  const list = $("#parts");
+  const prev = S.lastBoard ? Object.fromEntries(S.lastBoard.map(p => [p.id, p.owners.join() + p.note])) : {};
+  list.innerHTML = "";
+  for (const p of parts) {
+    const li = h("li");
+    const dup = p.owners.length > 1 && !p.note.startsWith("split");
+    const gap = !p.owners.length;
+    if (dup || (flags.duplicates || []).includes(p.id)) li.classList.add("dup");
+    if (gap) li.classList.add("gap");
+    const owners = gap ? "nobody" : p.owners.map(first).join(" and ");
+    const crit = p.critical ? `<span class="crit" title="The demo depends on this part">demo</span>` : "";
+    const backup = (p.backup || []).length ? `${p.backup.map(first).join(" and ")} is backup` : "";
+    const note = [p.note, backup].filter((x, i, all) => x && all.indexOf(x) === i).join(". ");
+    li.innerHTML = `<span>${esc(p.name)}${crit}</span><span class="owners">${esc(owners)}</span>` + (note ? `<span class="note">${esc(note)}</span>` : "");
+    if (S.lastBoard && prev[p.id] !== p.owners.join() + p.note) {
+      li.classList.add("fresh");
+      setTimeout(() => li.classList.remove("fresh"), 2400);
+    }
+    list.appendChild(li);
+  }
+  S.lastBoard = parts;
+}
+function emptyBoard() {
+  S.lastBoard = null;
+  renderBoard(S.trace.parts.map(p => ({ id: p.id, name: p.name, owners: [], note: "" })));
+  $("#parts").querySelectorAll("li").forEach(li => { li.classList.remove("gap"); li.querySelector(".owners").textContent = "not posted yet"; });
+}
+
+// ------------------------------------------------------------- caption
+function say(text, time, turn = false) {
+  $("time", caption).textContent = time || "";
+  $("p", caption).textContent = text;
+  caption.classList.toggle("turn", turn);
+}
+
+// ---------------------------------------------------------- the steps
+function group(i) {
+  const s = steps(), head = s[i];
+  const base = k => k.startsWith("reply:") ? k.slice(6) : k;
+  if (head.type === "msg" && BURST.has(base(head.kind))) {
+    let j = i;
+    while (j < s.length && s[j].type === "msg" && s[j].t === head.t && base(s[j].kind) === base(head.kind)) j++;
+    return { start: i, end: j, items: s.slice(i, j), burst: base(head.kind) };
+  }
+  if (head.type === "status") {
+    let j = i;
+    while (j < s.length && s[j].type === "status" && s[j].t === head.t) j++;
+    return { start: i, end: j, items: s.slice(i, j) };
+  }
+  return { start: i, end: i + 1, items: [head] };
+}
+
+function setAsleep(pid, asleep) {
+  asleep ? S.asleep.add(pid) : S.asleep.delete(pid);
+  const w = S.win[pid];
+  if (w) w.g.classList.toggle("awake", !asleep);
+  paintPhoneState(pid);
+}
+
+async function perform(g, token, fast) {
+  const s = g.items[0];
+  setClock(s);
+  if (g.burst) return fast ? null : burst(g);
+  switch (s.type) {
+    case "caption":
+      say(s.text, s.time);
+      if (!fast) await wait(Math.min(7600, 1500 + s.text.length * 30));
+      return;
+    case "status":
+      g.items.forEach(x => setAsleep(x.person, x.state === "asleep"));
+      if (!fast && s.t !== steps()[0].t) await wait(650);
+      return;
+    case "phone": {
+      push(s.person, phoneBubble(s));
+      if (!fast) { flash(s.person); await wait(Math.min(4800, 900 + s.text.length * 17)); }
+      return;
+    }
+    case "decision": return decide(s, g.start, token, fast);
+    case "msg": return fast ? null : single(s);
+    case "blocked": return fast ? null : blocked(s);
+    case "commit": return fast ? null : commit(s);
+    case "board":
+      renderBoard(s.parts, s);
+      if (!fast) { flash("board", "ping", 900); await wait(1100); }
+      return;
+  }
+}
+
+async function single(s) {
+  const reply = s.kind.startsWith("reply:");
+  const files = (s.files || []).length;
+  const m = midOf(s.sender, s.to);
+  centeredTag(m.x, m.y + (reply ? 22 : 0), s.label, s.kind === "commit" ? "commit" : "", reply ? 1700 : 1200);
+  await fly(s.sender, s.to, { reply, kind: s.kind === "commit" ? "commit" : "", ms: files ? 760 : 600 });
+  await wait(260);
+}
+
+async function blocked(s) {
+  const m = midOf(s.sender, s.to);
+  if (!S.win[s.sender]) {
+    centeredTag(320, 112, `${s.sender} is not on the team: turned away`, "stop", 2600);
+    flash(s.to, "ping", 600);
+    await wait(2000);
+    return;
+  }
+  centeredTag(m.x, m.y - 14, `blocked: ${s.reason}`, "stop", 2600);
+  await fly(s.sender, s.to, { stop: true, ms: 700 });
+  await wait(1500);
+}
+
+async function burst(g) {
+  const reqs = g.items.filter(x => !x.kind.startsWith("reply:"));
+  const reps = g.items.filter(x => x.kind.startsWith("reply:"));
+  const k = g.burst;
+  const sender = reqs[0] && reqs[0].sender;
+  if (k === "claims") {
+    centeredTag(320, 344, "every agent posts its person's parts", "", 1900);
+    await Promise.all(reqs.map((x, n) => wait(n * 40).then(() => fly(x.sender, "board", { ms: 700 }))));
+    await wait(300);
+    return;
+  }
+  if (k === "commit") {
+    await Promise.all(reqs.map(x => fly(x.sender, x.to, { kind: "commit", ms: 760 })));
+    if (reps.length) await Promise.all(reps.map(x => fly(x.sender, x.to, { reply: true, dim: true, ms: 520 })));
+    return;
+  }
+  const what = k === "who_knows" ? "who knows this?" : (reqs[0] ? reqs[0].label : "");
+  if (reqs.length > 1) centeredTag(S.win[sender].cx, S.win[sender].cy - 14, `asks ${reqs.length} agents: ${what}`, "", 1900);
+  await Promise.all(reqs.map(x => fly(x.sender, x.to, { ms: 680 })));
+  await wait(120);
+  const loud = reps.filter(x => !/^(no|seen|ok)$/.test(x.label));
+  loud.forEach(x => {
+    const w = S.win[x.sender];
+    centeredTag(w.cx, w.cy - 14, x.label, "", 2600);
+  });
+  await Promise.all(reps.map(x => fly(x.sender, x.to, { reply: true, dim: !loud.includes(x), ms: 680 })));
+  await wait(loud.length ? 1300 : 350);
+}
+
+async function commit(s) {
+  const c = s.card;
+  const owner = S.win[c.owner];
+  const names = s.to.map(first);
+  const list = names.length ? names.slice(0, -1).join(", ") + (names.length > 1 ? " and " : "") + names.slice(-1) : "nobody";
+  centeredTag(owner.cx, owner.cy - 14, `commit ${c.path} +${c.added} -${c.removed}, only to ${list}`, "commit", 2600);
+  Object.keys(S.win).forEach(id => {
+    if (id !== c.owner && !s.to.includes(id)) S.win[id].g.classList.add("out");
+  });
+  await wait(1700);
+  Object.keys(S.win).forEach(id => S.win[id].g.classList.remove("out"));
+}
+
+async function decide(s, index, token, fast) {
+  const live = !fast && S.story === "main" && PLAYABLE.includes(s.key);
+  const bubble = decisionBubble(s, live);
+  push(s.person, bubble);
+  if (fast) { markChosen(bubble, s.chosen); return; }
+  flash(s.person);
+  if (!live) {
+    await wait(1500);
+    markChosen(bubble, s.chosen);
+    await wait(700);
+    return;
+  }
+  const prevCaption = [$("p", caption).textContent, $("time", caption).textContent];
+  say(`Your call. You're ${first(s.person)}: pick an answer on ${first(s.person)}'s phone.`, s.time, true);
+  S.waiting = true;
+  paintControls();
+  if (window.innerWidth <= 720) phones[sideOf(s.person)].scrollIntoView({ behavior: REDUCE ? "auto" : "smooth", block: "center" });
+  const value = await new Promise(resolve => {
+    bubble.querySelectorAll(".choices button").forEach(btn => btn.addEventListener("click", () => resolve(btn.dataset.value), { once: true }));
+    S.resolveChoice = resolve;
+  });
+  S.waiting = false;
+  S.resolveChoice = null;
+  if (!alive(token)) return;
+  markChosen(bubble, value);
+  S.made.add(s.key);
+  if (value !== s.chosen) {
+    S.choices[s.key] = value;
+    const next = await loadMain();
+    if (!alive(token)) return;
+    S.trace = next;
+  } else {
+    S.choices[s.key] = value;
+  }
+  say(prevCaption[0], prevCaption[1]);
+  paintTimeline();
+  paintControls();
+  await wait(600);
+}
+
+// ------------------------------------------------------------ playback
+async function run(token) {
+  while (S.playing && alive(token) && S.i < steps().length) {
+    const g = group(S.i);
+    await perform(g, token, false);
+    if (!alive(token)) return;
+    S.i = g.end;
+    paintProgress();
+  }
+  if (alive(token) && S.i >= steps().length) finished();
+}
+function play() {
+  if (S.waiting) return;
+  if (S.i >= steps().length) { restart(true); return; }
+  S.playing = true;
+  paintControls();
+  run(S.token);
+}
+function pause() { S.playing = false; paintControls(); }
+async function nextStep() {
+  if (S.waiting || S.i >= steps().length) return;
+  S.playing = false;
+  const token = S.token;
+  paintControls();
+  const g = group(S.i);
+  await perform(g, token, false);
+  if (!alive(token)) return;
+  S.i = g.end;
+  paintProgress();
+  if (S.i >= steps().length) finished();
+}
+function finished() {
+  S.playing = false;
+  paintControls();
+  paintLedger(S.trace);
+}
+function clearStage() {
+  layers.trails.innerHTML = ""; layers.pulses.innerHTML = ""; layers.tags.innerHTML = "";
+  Object.values(S.win).forEach(w => w.g.classList.remove("out", "ping", "flash"));
+}
+function resetView() {
+  S.token++;
+  S.playing = false; S.waiting = false; S.i = 0;
+  if (S.resolveChoice) S.resolveChoice(null);
+  S.asleep = new Set(); S.threads = new Map(); S.other = null;
+  clearStage();
+  $(".thread", phones.left).innerHTML = "";
+  $(".thread", phones.left).appendChild(h("p", "empty", "What Nina types shows up in amber. What her agent tells her shows up in blue."));
+  emptyBoard();
+  showOther("omar", true);
+}
+async function seek(target) {
+  resetView();
+  S.fastForward = true;
+  let i = 0;
+  while (i < target) {
+    const g = group(i);
+    await perform(g, S.token, true);
+    i = g.end;
+  }
+  S.fastForward = false;
+  S.i = i;
+  if (i <= initialIndex()) {
+    say(S.story === "rogue"
+      ? "Press play to watch one agent get tricked, and everything it tries get stopped."
+      : "Press play. It's 1:07 AM and the demo is at 9.", steps()[0].time);
+  }
+  paintProgress(); paintControls();
+}
+async function restart(autoplay = false) {
+  if (S.story === "main") {
+    S.choices = {}; S.made = new Set();
+    S.trace = await loadMain();
+  }
+  await seek(initialIndex());
+  if (autoplay) play();
+}
+function initialIndex() {
+  let i = 0;
+  while (i < steps().length && steps()[i].type === "status") i++;
+  return i;
+}
+async function switchStory(story, autoplay) {
+  S.story = story;
+  $("#board").hidden = story === "rogue";
+  document.querySelectorAll(".story-pick button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.story === story)));
+  S.trace = story === "rogue" ? await getJSON(S.index.rogue) : (S.choices = {}, S.made = new Set(), await loadMain());
+  await seek(initialIndex());
+  paintTimeline();
+  if (autoplay) play();
+}
+
+// ------------------------------------------------------------ controls
+function paintControls() {
+  const btn = $("#play");
+  const done = S.i >= steps().length;
+  btn.textContent = S.playing ? "Pause" : done ? "Play again" : S.i > initialIndex() ? "Resume" : "Play";
+  btn.disabled = S.waiting;
+  $("#next").disabled = S.waiting || done;
+}
+function paintTimeline() {
+  const box = $("#timeline");
+  box.querySelectorAll(".tick, .mark, .gap").forEach(n => n.remove());
+  const s = steps(), n = s.length;
+  const at = idx => (idx / n) * 100;
+  const hours = [];
+  for (let hr = 1; hr <= 9; hr++) {
+    const idx = s.findIndex(x => x.t >= hr * 60);
+    if (idx >= 0) hours.push({ hr, pos: at(idx) });
+  }
+  let last = -100;
+  const gap = (56 / Math.max(1, box.clientWidth)) * 100;
+  hours.forEach(x => {
+    if (x.pos - last < gap) return;
+    const tk = h("span", "tick" + (x.pos < 3 ? " edge" : ""), `${x.hr} AM`);
+    tk.style.left = x.pos + "%";
+    box.appendChild(tk);
+    last = x.pos;
+  });
+  s.forEach((x, idx) => {
+    if (x.type === "decision" && PLAYABLE.includes(x.key) && S.story === "main") {
+      const mk = h("span", "mark" + (idx < S.i ? " done" : ""));
+      mk.style.left = at(idx) + "%";
+      mk.title = `${first(x.person)} decides`;
+      box.appendChild(mk);
+    }
+  });
+  paintProgress();
+}
+function paintProgress() {
+  const n = steps().length;
+  const pct = Math.min(100, (S.i / n) * 100);
+  $("#timeline .fill").style.width = pct + "%";
+  $("#timeline").setAttribute("aria-valuenow", Math.round(pct));
+  const marks = [...document.querySelectorAll("#timeline .mark")];
+  let k = 0;
+  steps().forEach((x, idx) => {
+    if (x.type === "decision" && PLAYABLE.includes(x.key) && S.story === "main") {
+      if (marks[k]) marks[k].classList.toggle("done", idx < S.i);
+      k++;
+    }
+  });
+}
+function selectTab(side) {
+  grid.dataset.tab = side;
+  $("#tab-left").setAttribute("aria-selected", String(side === "left"));
+  $("#tab-right").setAttribute("aria-selected", String(side === "right"));
+}
+
+// -------------------------------------------------------------- ledger
+const KIND_WORDS = {
+  who_knows: "who-knows questions", fetch: "requests for notes", share_request: "requests for a file",
+  help: "requests for help", time: "requests for time", change: "change requests", watch_check: "checks on who needs a change",
+  commit: "commit cards", claims: "board posts", slot: "time slot replies", delivery: "late deliveries",
+  question: "questions answered from notes", backup: "backup requests",
+};
+function paintLedger(trace) {
+  const sm = trace.summary;
+  const crossed = $("#crossed"), never = $("#never");
+  crossed.innerHTML = ""; never.innerHTML = "";
+  const row = (list, a, b) => { const li = h("li"); li.innerHTML = `<span>${a}</span><span>${b}</span>`; list.appendChild(li); };
+  row(crossed, "Messages between agents", sm.messages);
+  Object.entries(sm.requests).filter(([k]) => KIND_WORDS[k]).sort((a, b) => b[1] - a[1]).forEach(([k, v]) => row(crossed, KIND_WORDS[k], v));
+  sm.files_crossed.forEach(f => row(crossed, `<code>${esc(f.path)}</code>`, `${esc(first(f.owner))}'s, shared`));
+  sm.never_left.forEach(f => row(never, `<code class="file">${esc(f.path)}</code>`, `${esc(first(f.person))}'s`));
+  row(never, "Phones that lit up for someone asleep", sm.woken_up);
+  row(never, "Private files sent", 0);
+  if (sm.blocked.length) row(never, "Attempts stopped at a gate", sm.blocked.length);
+  $("#ledger-intro").textContent = trace.story === "rogue"
+    ? "Counted from the rogue agent run."
+    : "Counted from the run you just watched. Pick different answers and the numbers change.";
+}
+
+// ------------------------------------------------------------- numbers
+const ARMS = [
+  { key: "group_chat", name: "Group chat", color: "var(--c-chat)" },
+  { key: "best_guess", name: "Best guess", color: "var(--c-guess)" },
+  { key: "whoknows", name: "WhoKnows", color: "var(--c-wk)" },
+];
+const pct = v => Math.round(v * 100) + "%";
+const one = v => (Math.round(v * 10) / 10).toFixed(1);
+const whole = v => Math.round(v).toLocaleString("en-US");
+const num = v => (Math.abs(v - Math.round(v)) < .05 ? whole(v) : one(v));
+function mins(m, short = false) {
+  m = Math.round(m);
+  const hr = Math.floor(m / 60), mm = m % 60;
+  if (hr) return `${hr}h ${String(mm).padStart(2, "0")}m`;
+  return short ? `${mm}m` : `${mm} min`;
+}
+function tableHTML(corner, cols, rows, usCol) {
+  const head = `<thead><tr><th scope="col">${esc(corner)}</th>` + cols.map(c => `<th scope="col">${c}</th>`).join("") + "</tr></thead>";
+  const body = rows.map(([label, cells]) => `<tr><th scope="row">${esc(label)}</th>` +
+    cells.map((v, i) => `<td${i === usCol ? ' class="us"' : ""}>${esc(v)}</td>`).join("") + "</tr>").join("");
+  return head + `<tbody>${body}</tbody>`;
+}
+const keyed = x => `<span class="key" style="background:${x.color}"></span>${esc(x.name)}`;
+
+function renderNumbers(d) {
+  const a = d.main.arms, wk = a.whoknows, gc = a.group_chat, bg = a.best_guess;
+  $("#p-notified").textContent = num(wk.notified_per_question);
+  $("#p-chat").textContent = num(gc.notified_per_question);
+  $("#p-night").textContent = whole(wk.agent_night_pings);
+  $("#p-spot").textContent = pct(wk.answered_at_once);
+  const kpis = $("#kpis");
+  kpis.innerHTML = "";
+  [
+    ["People notified per question", one(wk.notified_per_question),
+      `vs ${num(gc.notified_per_question)} in a group chat and ${num(bg.notified_per_question)} messaging your best guess.`],
+    ["Notifications to someone asleep, per week", whole(wk.night_pings_per_week),
+      `vs ${whole(gc.night_pings_per_week)} in a group chat. All of them came from falling back to the group chat. The agents caused ${wk.agent_night_pings}.`],
+    ["Answered on the spot", pct(wk.answered_at_once),
+      "quoted word for word from the holder's own shareable notes, with nobody interrupted."],
+  ].forEach(([label, value, vs]) => {
+    const k = h("div", "kpi");
+    k.innerHTML = `<p class="label">${esc(label)}</p><p class="value">${esc(value)}</p><p class="vs">${esc(vs)}</p>`;
+    kpis.appendChild(k);
+  });
+
+  const per = f => ARMS.map(x => f(a[x.key]));
+  $("#nums").innerHTML = tableHTML(`Teams of ${d.main.team}`, ARMS.map(keyed), [
+    ["People notified per question", per(s => one(s.notified_per_question))],
+    ["Notifications to someone asleep, per week", per(s => whole(s.night_pings_per_week))],
+    ["Average wait for the answer", per(s => mins(s.mean_minutes))],
+    ["Wait for the slowest 1 in 10", per(s => mins(s.p90_minutes))],
+    ["Answered on the spot", per(s => pct(s.answered_at_once))],
+    ["First person asked knew the answer", per(s => pct(s.first_try))],
+  ], 2) + `<caption>${d.main.weeks} generated teams of ${d.main.team}, a week each, ${whole(d.main.questions)} questions. ` +
+    `The agents found the person who knew ${pct(wk.found)} of the time, sent ${Math.round(wk.messages_per_question)} ` +
+    `agent to agent messages per question, and fell back to the group chat ${wk.fallbacks} times. ` +
+    `Nothing private was sent and the gates blocked nothing.</caption>`;
+
+  const w = d.written, wa = r => r.arms.whoknows;
+  $("#written").innerHTML = tableHTML("Answers in shared notes", w.map(r => pct(r.written)), [
+    ["People notified per question", w.map(r => one(wa(r).notified_per_question))],
+    ["Average wait", w.map(r => mins(wa(r).mean_minutes, true))],
+    ["Answered on the spot", w.map(r => pct(wa(r).answered_at_once))],
+    ["Agent pings to someone asleep", w.map(r => whole(wa(r).agent_night_pings))],
+  ], -1) + `<caption>WhoKnows only. The 50% column is the table above. When the agents fell back to the group chat, ` +
+    `that chat still reached people asleep: ${w.map(r => whole(wa(r).night_pings_per_week)).join(", ")} notifications a week.</caption>`;
+
+  $("#scale-table").innerHTML = tableHTML("Team size", d.sizes.map(r => String(r.team)),
+    ARMS.map(x => [x.name, d.sizes.map(r => one(r.arms[x.key].notified_per_question))]), -1);
+  $("#scale-legend").innerHTML = ARMS.map(x => `<span>${keyed(x)}</span>`).join("");
+  $("#assumptions").innerHTML = d.assumptions.map(t => `<li>${esc(t)}</li>`).join("") +
+    `<li>Run it yourself with <code>python3 -m whoknows.bench</code>. Every team, question and answer comes from a fixed seed, so the numbers come out the same every time.</li>`;
+  drawScale(d.sizes);
+  const fit = $("#fit-numbers");
+  if (fit) fit.textContent = `Measured on a week of questions: ${num(wk.notified_per_question)} people notified per question instead of ${num(gc.notified_per_question)} in a group chat, ${pct(wk.answered_at_once)} answered on the spot, and no agent ever pinged anyone asleep.`;
+}
+
+function drawScale(sizes) {
+  const svg = $("#scale-chart"), tip = $("#scale-tip"), box = $("#scale-box");
+  svg.innerHTML = "";
+  const W = Math.round(Math.max(300, Math.min(560, box.clientWidth || 560))), H = W < 420 ? 260 : 300;
+  const L = 34, R = 128, T = 12, B = 36;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const xmax = 50, ymax = 50;
+  const X = v => L + (v / xmax) * (W - L - R), Y = v => T + (1 - v / ymax) * (H - T - B);
+  const grid = el("g", { class: "grid" }, svg), axis = el("g", { class: "axis" }, svg);
+  for (let v = 0; v <= ymax; v += 10) {
+    el("line", { x1: L, x2: W - R, y1: Y(v), y2: Y(v) }, grid);
+    el("text", { x: L - 8, y: Y(v) + 4, "text-anchor": "end" }, axis).textContent = v;
+  }
+  sizes.forEach(r => { el("text", { x: X(r.team), y: H - B + 20, "text-anchor": "middle" }, axis).textContent = r.team; });
+  el("text", { x: W - R, y: H - 4, "text-anchor": "end" }, axis).textContent = "people on the team";
+  const xhair = el("line", { class: "xhair", y1: T, y2: H - B, opacity: 0 }, svg);
+  const ends = [];
+  ARMS.forEach(x => {
+    const g = el("g", { class: "series" }, svg);
+    const pts = sizes.map(r => [X(r.team), Y(r.arms[x.key].notified_per_question)]);
+    el("path", { d: "M" + pts.map(p => p.join(",")).join(" L"), style: `stroke:${x.color}` }, g);
+    pts.forEach(p => el("circle", { cx: p[0], cy: p[1], r: 4, style: `fill:${x.color}` }, g));
+    const last = sizes[sizes.length - 1].arms[x.key].notified_per_question;
+    ends.push({ x, y: pts[pts.length - 1][1], v: last, px: pts[pts.length - 1][0] });
+  });
+  ends.sort((p, q) => p.y - q.y);
+  for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 17) ends[i].y = ends[i - 1].y + 17;
+  ends.forEach(e => {
+    const t = el("text", { class: "end", x: e.px + 12, y: e.y + 4 }, svg);
+    const v = el("tspan", { class: "v" }, t); v.textContent = one(e.v) + " ";
+    t.appendChild(document.createTextNode(e.x.name));
+  });
+  const hit = el("rect", { x: L, y: T, width: W - L - R, height: H - T - B, fill: "transparent" }, svg);
+  let at = -1;
+  const show = (i, clientX, clientY) => {
+    at = i;
+    const r = sizes[i];
+    xhair.setAttribute("x1", X(r.team)); xhair.setAttribute("x2", X(r.team)); xhair.setAttribute("opacity", 1);
+    tip.innerHTML = "";
+    const head = h("div", "head"); head.textContent = `Team of ${r.team}`; tip.appendChild(head);
+    ARMS.forEach(x => {
+      const row = h("div", "row");
+      const b = document.createElement("b"); b.textContent = one(r.arms[x.key].notified_per_question);
+      const k = h("span", "key"); k.style.background = x.color;
+      row.append(b, k, document.createTextNode(x.name));
+      tip.appendChild(row);
+    });
+    tip.hidden = false;
+    const sb = svg.getBoundingClientRect(), bb = box.getBoundingClientRect();
+    const px = sb.left - bb.left + (X(r.team) / W) * sb.width;
+    const py = clientY != null ? clientY - bb.top : sb.top - bb.top + sb.height * .35;
+    const left = px + 14 + tip.offsetWidth > bb.width ? px - 14 - tip.offsetWidth : px + 14;
+    tip.style.left = Math.max(0, left) + "px";
+    tip.style.top = Math.max(0, py - tip.offsetHeight / 2) + "px";
+  };
+  const hide = () => { at = -1; tip.hidden = true; xhair.setAttribute("opacity", 0); };
+  const nearest = clientX => {
+    const sb = svg.getBoundingClientRect();
+    const vx = ((clientX - sb.left) / sb.width) * W;
+    let best = 0;
+    sizes.forEach((r, i) => { if (Math.abs(X(r.team) - vx) < Math.abs(X(sizes[best].team) - vx)) best = i; });
+    return best;
+  };
+  hit.addEventListener("pointermove", e => show(nearest(e.clientX), e.clientX, e.clientY));
+  hit.addEventListener("pointerleave", hide);
+  svg.addEventListener("focus", () => show(at < 0 ? sizes.length - 1 : at));
+  svg.addEventListener("blur", hide);
+  svg.addEventListener("keydown", e => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    show(Math.max(0, Math.min(sizes.length - 1, (at < 0 ? sizes.length - 1 : at) + (e.key === "ArrowRight" ? 1 : -1))));
+  });
+}
+
+// ---------------------------------------------------------------- wire
+$("#play").addEventListener("click", () => (S.playing ? pause() : play()));
+$("#next").addEventListener("click", nextStep);
+$("#restart").addEventListener("click", () => restart(false));
+$("#speed").addEventListener("click", e => {
+  S.speed = S.speed === 1 ? 2 : 1;
+  e.currentTarget.setAttribute("aria-pressed", String(S.speed === 2));
+});
+document.querySelectorAll(".story-pick button").forEach(b => b.addEventListener("click", () => switchStory(b.dataset.story, false)));
+const go = (story) => { $("#player").scrollIntoView({ behavior: REDUCE ? "auto" : "smooth" }); switchStory(story, true); };
+$("#go-main").addEventListener("click", () => go("main"));
+$("#go-rogue").addEventListener("click", () => go("rogue"));
+$("#go-rogue-2").addEventListener("click", () => go("rogue"));
+$("#tab-left").addEventListener("click", () => selectTab("left"));
+$("#tab-right").addEventListener("click", () => selectTab("right"));
+const tl = $("#timeline");
+tl.addEventListener("click", e => {
+  if (S.waiting) return;
+  const r = tl.getBoundingClientRect();
+  const target = Math.round(((e.clientX - r.left) / r.width) * steps().length);
+  let i = 0;
+  while (i < steps().length) { const g = group(i); if (g.end > target) break; i = g.end; }
+  const wasPlaying = S.playing;
+  seek(Math.max(initialIndex(), i)).then(() => { if (wasPlaying) play(); });
+});
+tl.addEventListener("keydown", e => {
+  if (e.key === "ArrowRight") { e.preventDefault(); nextStep(); }
+});
+document.addEventListener("keydown", e => {
+  if (e.target.closest("button, input, textarea, [role=slider]")) return;
+  if (e.key === " ") { e.preventDefault(); S.playing ? pause() : play(); }
+  if (e.key === "ArrowRight") nextStep();
+});
+
+async function init() {
+  try {
+    S.index = await getJSON("index.json");
+    S.trace = await loadMain();
+  } catch (err) {
+    say("The story files didn't load. Open this page through a web server, for example: python3 -m http.server -d site", "");
+    return;
+  }
+  buildStage(S.trace.people);
+  layers.date.textContent = (S.trace.project && S.trace.project.day) || "";
+  paintTimeline();
+  await seek(initialIndex());
+  paintLedger(S.trace);
+  getJSON(S.index.rogue).catch(() => {});
+}
+fetch("bench.json").then(r => (r.ok ? r.json() : Promise.reject(r.status))).then(d => {
+  renderNumbers(d);
+  let width = $("#scale-box").clientWidth, timer = 0;
+  addEventListener("resize", () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => { const now = $("#scale-box").clientWidth; if (now !== width) { width = now; drawScale(d.sizes); } }, 150);
+  });
+}).catch(() => { $("#kpis").textContent = "The benchmark results didn't load."; });
+init();
+})();
+</script>
+</body>
+</html>
