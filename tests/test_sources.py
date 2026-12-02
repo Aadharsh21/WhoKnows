@@ -5,8 +5,10 @@ REST responses, so these tests need no network and no token.
 """
 
 import base64
+import io
 import time
 import unittest
+from unittest import mock
 from datetime import datetime, timezone
 
 from whoknows.repo import RepoTeam, build_team
@@ -90,6 +92,13 @@ class GitHubSourceTests(unittest.TestCase):
             GitHub("acme/nope", token="", fetch=self.api).commits(30)
         with self.assertRaises(SourceError):
             GitHub("not-a-slug")
+
+    def test_an_expired_token_says_so_in_the_log(self):
+        expired = lambda url, headers: (401, {}, {"message": "Bad credentials"})
+        with mock.patch("sys.stderr", new_callable=io.StringIO) as log:
+            with self.assertRaisesRegex(SourceError, "renew"):
+                GitHub("acme/shop", token="old", fetch=expired).commits(30)
+        self.assertIn("GITHUB_TOKEN", log.getvalue())
 
     def test_a_github_repo_becomes_a_team_that_answers(self):
         team = build_team(self.source, days=30, now=NOW)

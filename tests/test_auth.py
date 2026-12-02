@@ -1,5 +1,6 @@
 """Signing in: the trip out to the provider and back, with stand-ins for GitHub, Google and Microsoft."""
 
+import io
 import unittest
 import urllib.parse
 from unittest import mock
@@ -105,9 +106,27 @@ class SignInTests(unittest.TestCase):
             self.signin.finish("github", {"error": "access_denied"}, None)
 
     def test_it_only_sends_people_back_to_this_site(self):
-        for target in ("https://evil.example/", "//evil.example/", "javascript:alert(1)"):
+        for target in ("https://evil.example/", "//evil.example/", "/\\evil.example/", "javascript:alert(1)",
+                       "https://app.example.com.evil.example/"):
             with self.subTest(target=target):
                 self.assertEqual(self.round_trip("github", next_path=target)[3][1], "/")
+
+    def test_the_web_app_is_the_one_other_place_it_goes_back_to(self):
+        location, cookie = self.signin.start("github", "https://app.example.com/teams", "https://app.example.com")
+        state = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(location).query))["state"]
+        _, next_path = self.signin.finish("github", {"state": state, "code": "good-code"}, cookie)
+        self.assertEqual(next_path, "https://app.example.com/teams")
+        location, cookie = self.signin.start("github", "https://app.example.com.evil.example/", "https://app.example.com")
+        state = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(location).query))["state"]
+        self.assertEqual(self.signin.finish("github", {"state": state, "code": "good-code"}, cookie)[1], "/")
+
+    def test_why_the_provider_said_no_goes_to_the_log(self):
+        location, cookie = self.signin.start("github")
+        state = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(location).query))["state"]
+        with mock.patch("sys.stderr", new_callable=io.StringIO) as log:
+            with self.assertRaisesRegex(SignInError, "turned that down"):
+                self.signin.finish("github", {"state": state, "code": "bad"}, cookie)
+        self.assertIn("bad_verification_code", log.getvalue())
 
     def test_secrets_never_go_in_a_url(self):
         self.round_trip("github")

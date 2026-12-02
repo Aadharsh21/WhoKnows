@@ -30,6 +30,7 @@ import hmac
 import json
 import os
 import secrets
+import sys
 import time
 import urllib.error
 import urllib.parse
@@ -81,6 +82,15 @@ def _fetch(method: str, url: str, headers: dict, data: bytes | None = None) -> t
         raise SignInError("Couldn't reach the sign-in provider. Try again in a minute.") from None
 
 
+def safe_next(target: str, web_origin: str | None = None) -> bool:
+    """Whether sending someone to target after sign-in keeps them on this site or the web app."""
+    target = str(target or "")
+    if target.startswith("/"):
+        # "//x" and "/\\x" are both read by browsers as another site
+        return not target.startswith("//") and "\\" not in target
+    return bool(web_origin) and target.startswith(web_origin + "/")
+
+
 def _b64(raw: bytes) -> str:
     return base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
 
@@ -121,15 +131,17 @@ class SignIn:
             raise SignInError("That sign-in took too long. Start again.")
         return payload
 
-    def start(self, provider: str, next_path: str = "/") -> tuple[str, str]:
-        """Where to send the person, and the cookie value this browser must bring back."""
+    def start(self, provider: str, next_path: str = "/", web_origin: str | None = None) -> tuple[str, str]:
+        """Where to send the person, and the cookie value this browser must bring back.
+
+        next_path is a path on this site, or a page on web_origin (the web app) when one is set."""
         if provider not in self.clients:
             raise SignInError("That way of signing in isn't set up here.")
         p = PROVIDERS[provider]
         nonce = secrets.token_urlsafe(16)
         verifier = secrets.token_urlsafe(48) if p.pkce else None
-        if not next_path.startswith("/") or next_path.startswith("//"):
-            next_path = "/"  # only back to this site, never to someone else's
+        if not safe_next(next_path, web_origin):
+            next_path = "/"  # only back to this site or the web app, never to someone else's
         cookie = self._sign({"p": provider, "n": nonce, "v": verifier, "next": next_path,
                              "exp": time.time() + STATE_SECONDS})
         params = {"client_id": self.clients[provider][0], "redirect_uri": self._redirect(provider),
@@ -159,6 +171,10 @@ class SignIn:
             urllib.parse.urlencode(form).encode())
         access = token.get("access_token") if isinstance(token, dict) else None
         if status != 200 or not access:
+            # The person gets a plain message; the reason goes to the server log, where it can be fixed.
+            reason = (token.get("error_description") or token.get("error")) if isinstance(token, dict) else None
+            print(f"{PROVIDERS[provider].title} sign-in was refused ({status}): {reason or 'no reason given'}",
+                  file=sys.stderr)
             raise SignInError("The sign-in provider turned that down. Start again.")
         return self._profile(provider, access), state.get("next", "/")
 
