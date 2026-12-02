@@ -20,6 +20,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import sys
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -92,6 +93,10 @@ class GitHub:
             when = datetime.fromtimestamp(int(reset), timezone.utc).strftime("%H:%M UTC") if reset else "later"
             raise SourceError(f"GitHub's rate limit is used up until {when}" +
                               ("" if self.token else "; GITHUB_TOKEN raises it from 60 to 5,000 an hour"))
+        if status == 401 and self.token:
+            print("GitHub turned down GITHUB_TOKEN. It has probably expired: make a new one and update it.",
+                  file=sys.stderr)
+            raise SourceError("GitHub turned down this server's token; whoever runs it needs to renew it")
         if status >= 400:
             raise SourceError(f"GitHub said {status} for {path}")
         return data
